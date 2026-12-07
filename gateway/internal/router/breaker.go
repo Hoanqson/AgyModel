@@ -5,7 +5,7 @@ import (
 	"sync"
 	"time"
 
-	"moonagy/internal/config"
+	"agymodel/internal/config"
 )
 
 type BreakerState string

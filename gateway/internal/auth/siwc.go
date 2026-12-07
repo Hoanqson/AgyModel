@@ -513,7 +513,7 @@ func (m *SIWCManager) runSignIn(loginCtx context.Context, existingID string, rec
 	ln, err := net.Listen("tcp", listenAddr)
 	if err != nil {
 		if isCodex {
-			return AccountSummary{}, fmt.Errorf("cannot listen on %s for the Codex OAuth callback (another Codex CLI / 9router login may be running): %w — stop it and retry, or import an existing login via `moonagy chatgpt import-codex`", listenAddr, err)
+			return AccountSummary{}, fmt.Errorf("cannot listen on %s for the Codex OAuth callback (another Codex CLI / 9router login may be running): %w — stop it and retry, or import an existing login via `agymodel chatgpt import-codex`", listenAddr, err)
 		}
 		return AccountSummary{}, fmt.Errorf("listen loopback callback: %w", err)
 	}
@@ -556,7 +556,7 @@ func (m *SIWCManager) runSignIn(loginCtx context.Context, existingID string, rec
 			return
 		}
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		_, _ = io.WriteString(w, `<!doctype html><meta charset="utf-8"><title>moonagy — ChatGPT Sign-In</title><body style="font-family:system-ui;padding:2rem;background:#0b1020;color:#e2e8f0"><h2>Authorization received</h2><p>You can close this tab and return to <strong>moonagy</strong> / Antigravity.</p><script>history.replaceState(null,"","/auth/complete")</script></body>`)
+		_, _ = io.WriteString(w, `<!doctype html><html lang="vi"><meta charset="utf-8"><title>agymodel — Đăng nhập ChatGPT</title><body style="font-family:system-ui;padding:2rem;background:#0b1020;color:#e2e8f0"><h2>Đã xác thực thành công</h2><p>Bạn có thể đóng tab này và quay lại <strong>agymodel</strong> / Antigravity.</p><script>history.replaceState(null,"","/auth/complete")</script></body></html>`)
 		once.Do(func() {
 			if errCode := q.Get("error"); errCode != "" {
 				cbCh <- cbResult{err: FormatCallbackError(errCode, q.Get("error_description"))}
@@ -624,7 +624,7 @@ func (m *SIWCManager) runSignIn(loginCtx context.Context, existingID string, rec
 		clientIDParam := previousClientID
 		if clientIDParam == "" {
 			clientIDParam = "dynamic_agent_client"
-			v.Set("agent_name_hint", "moonagy")
+			v.Set("agent_name_hint", "agymodel")
 		}
 		v.Set("client_id", clientIDParam)
 		v.Set("response_type", "code")
@@ -885,7 +885,7 @@ func (m *SIWCManager) tokenForAccount(ctx context.Context, accountID string, for
 		}
 	}
 	if idx < 0 {
-		return TokenInfo{}, errors.New("no connected ChatGPT account found; sign in from MoonAGY Studio or `moonagy chatgpt login`")
+		return TokenInfo{}, errors.New("no connected ChatGPT account found; sign in from AgyModel Studio or `agymodel chatgpt login`")
 	}
 	targetID := accounts[idx].ID
 

@@ -8,7 +8,7 @@ import (
 	"strconv"
 	"strings"
 
-	"moonagy/internal/config"
+	"agymodel/internal/config"
 )
 
 // TranslateOptions customizes how a Gemini request is mapped to an upstream

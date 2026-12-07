@@ -3,7 +3,7 @@ package server
 import (
 	"time"
 
-	"moonagy/internal/config"
+	"agymodel/internal/config"
 )
 
 // proxySummary is a compact proxy digest for the overview payload.

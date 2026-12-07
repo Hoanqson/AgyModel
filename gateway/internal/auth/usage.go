@@ -33,7 +33,7 @@ type QuotaWindow struct {
 }
 
 // ChatGPTAccountUsage is the secret-free per-account quota snapshot surfaced
-// to MoonAGY Studio's Usage tab and CLI/API callers.
+// to AgyModel Studio's Usage tab and CLI/API callers.
 type ChatGPTAccountUsage struct {
 	AccountID          string                 `json:"accountId"`
 	Email              string                 `json:"email,omitempty"`

@@ -1,3 +1,3 @@
-module moonagy
+module agymodel
 
 go 1.26

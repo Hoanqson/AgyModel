@@ -15,11 +15,11 @@ import (
 	"strings"
 	"time"
 
-	"moonagy/internal/auth"
-	"moonagy/internal/config"
-	"moonagy/internal/protocol"
-	"moonagy/internal/router"
-	"moonagy/internal/telemetry"
+	"agymodel/internal/auth"
+	"agymodel/internal/config"
+	"agymodel/internal/protocol"
+	"agymodel/internal/router"
+	"agymodel/internal/telemetry"
 )
 
 const anthropicVersion = "2023-06-01"
@@ -297,9 +297,9 @@ func (s *Server) executeAnthropicTarget(
 			return http.StatusBadGateway, ttft, protocol.UsageSnapshot{}, fmt.Errorf("decode upstream unary response: %w", err)
 		}
 		gResp, usage := protocol.AnthropicUnaryToGemini(&aResp, target.Ref)
-		w.Header().Set("X-MoonAGY-Provider", target.Provider.ID)
-		w.Header().Set("X-MoonAGY-Model", target.Model.ID)
-		w.Header().Set("X-MoonAGY-Route", target.Reason)
+		w.Header().Set("X-AgyModel-Provider", target.Provider.ID)
+		w.Header().Set("X-AgyModel-Model", target.Model.ID)
+		w.Header().Set("X-AgyModel-Route", target.Reason)
 		writeJSON(w, http.StatusOK, gResp)
 		return http.StatusOK, ttft, usage, nil
 	}
@@ -308,9 +308,9 @@ func (s *Server) executeAnthropicTarget(
 	flusher, _ := w.(http.Flusher)
 	w.Header().Set("Cache-Control", "no-cache")
 	w.Header().Set("Connection", "keep-alive")
-	w.Header().Set("X-MoonAGY-Provider", target.Provider.ID)
-	w.Header().Set("X-MoonAGY-Model", target.Model.ID)
-	w.Header().Set("X-MoonAGY-Route", target.Reason)
+	w.Header().Set("X-AgyModel-Provider", target.Provider.ID)
+	w.Header().Set("X-AgyModel-Model", target.Model.ID)
+	w.Header().Set("X-AgyModel-Route", target.Reason)
 	if wantSSE {
 		w.Header().Set("Content-Type", "text/event-stream")
 	} else {
@@ -389,7 +389,7 @@ func (s *Server) handleListModels(w http.ResponseWriter, _ *http.Request) {
 			list.Models = append(list.Models, protocol.GeminiModelInfo{
 				Name:                       "models/" + alias,
 				DisplayName:                fmt.Sprintf("%s [%s]", m.Name, p.Name),
-				Description:                fmt.Sprintf("MoonAGY via %s (%s) — inputs: %s", p.ID, p.API, strings.Join(m.Inputs, ",")),
+				Description:                fmt.Sprintf("AgyModel via %s (%s) — inputs: %s", p.ID, p.API, strings.Join(m.Inputs, ",")),
 				InputTokenLimit:            m.ContextWindow,
 				OutputTokenLimit:           m.MaxTokens,
 				SupportedGenerationMethods: []string{"generateContent", "streamGenerateContent", "countTokens"},
@@ -556,9 +556,9 @@ func (s *Server) executeOpenAITarget(
 			return http.StatusBadGateway, ttft, protocol.UsageSnapshot{}, err
 		}
 		gResp, usage := protocol.OpenAIUnaryToGemini(&oResp, target.Ref)
-		w.Header().Set("X-MoonAGY-Provider", target.Provider.ID)
-		w.Header().Set("X-MoonAGY-Model", target.Model.ID)
-		w.Header().Set("X-MoonAGY-Route", target.Reason)
+		w.Header().Set("X-AgyModel-Provider", target.Provider.ID)
+		w.Header().Set("X-AgyModel-Model", target.Model.ID)
+		w.Header().Set("X-AgyModel-Route", target.Reason)
 		writeJSON(w, http.StatusOK, gResp)
 		return http.StatusOK, ttft, usage, nil
 	}
@@ -589,7 +589,7 @@ func isOfficialOpenAIBase(baseURL string) bool {
 
 func derivePromptCacheKey(providerID, modelID string) string {
 	sum := sha256.Sum256([]byte(providerID + ":" + modelID))
-	return "moonagy-" + hex.EncodeToString(sum[:8])
+	return "agymodel-" + hex.EncodeToString(sum[:8])
 }
 
 func (s *Server) executeResponsesTarget(
@@ -823,7 +823,7 @@ func (s *Server) executeResponsesOnce(
 	}
 
 	if isSIWC {
-		w.Header().Set("X-MoonAGY-Account", ti.Account.ID)
+		w.Header().Set("X-AgyModel-Account", ti.Account.ID)
 	}
 
 	if !isStream {
@@ -847,9 +847,9 @@ func (s *Server) executeResponsesOnce(
 		if cerr != nil {
 			return http.StatusBadGateway, ttft, usage, cerr
 		}
-		w.Header().Set("X-MoonAGY-Provider", target.Provider.ID)
-		w.Header().Set("X-MoonAGY-Model", target.Model.ID)
-		w.Header().Set("X-MoonAGY-Route", target.Reason)
+		w.Header().Set("X-AgyModel-Provider", target.Provider.ID)
+		w.Header().Set("X-AgyModel-Model", target.Model.ID)
+		w.Header().Set("X-AgyModel-Route", target.Reason)
 		writeJSON(w, http.StatusOK, gResp)
 		return http.StatusOK, ttft, usage, nil
 	}
@@ -869,9 +869,9 @@ func (s *Server) writeGeminiStreamResponse(
 	flusher, _ := w.(http.Flusher)
 	w.Header().Set("Cache-Control", "no-cache")
 	w.Header().Set("Connection", "keep-alive")
-	w.Header().Set("X-MoonAGY-Provider", target.Provider.ID)
-	w.Header().Set("X-MoonAGY-Model", target.Model.ID)
-	w.Header().Set("X-MoonAGY-Route", target.Reason)
+	w.Header().Set("X-AgyModel-Provider", target.Provider.ID)
+	w.Header().Set("X-AgyModel-Model", target.Model.ID)
+	w.Header().Set("X-AgyModel-Route", target.Reason)
 	if wantSSE {
 		w.Header().Set("Content-Type", "text/event-stream")
 	} else {

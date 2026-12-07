@@ -461,7 +461,7 @@ func (m *SIWCManager) selectPoolOnce(ctx context.Context, poolCfg PoolConfig, ac
 		if earliestReset > nowMs {
 			return TokenInfo{}, &PoolExhaustedError{Total: totalUsable, EarliestResetAt: earliestReset, LastError: lastErr, LastStatus: lastStatus}
 		}
-		return TokenInfo{}, errors.New("no connected ChatGPT account found; sign in from MoonAGY Studio or `moonagy chatgpt login`")
+		return TokenInfo{}, errors.New("no connected ChatGPT account found; sign in from AgyModel Studio or `agymodel chatgpt login`")
 	}
 
 	var chosen candidate

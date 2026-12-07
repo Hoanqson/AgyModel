@@ -3,7 +3,7 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 
-const GATEWAY = (process.env.MOONAGY_URL || 'http://127.0.0.1:24180').replace(/\/+$/, '');
+const GATEWAY = (process.env.AGYMODEL_URL || 'http://127.0.0.1:24180').replace(/\/+$/, '');
 
 async function proxyGateway(path, opts = {}, timeoutMs = 20000) {
   try {
@@ -34,12 +34,12 @@ async function proxyGateway(path, opts = {}, timeoutMs = 20000) {
 /* ---------- Gateway lifecycle (start the engine from the panel) ---------- */
 const GATEWAY_PORT = Number((GATEWAY.match(/:(\d+)$/) || [])[1] || 24180);
 
-function resolveMoonagyExe() {
+function resolveAgymodelExe() {
   const cands = [];
-  if (process.env.MOONAGY_BIN) cands.push(process.env.MOONAGY_BIN);
-  if (process.env.LOCALAPPDATA) cands.push(path.join(process.env.LOCALAPPDATA, 'moonagy', 'bin', 'moonagy.exe'));
-  if (process.env.USERPROFILE) cands.push(path.join(process.env.USERPROFILE, '.local', 'bin', 'moonagy'));
-  cands.push('/usr/local/bin/moonagy', '/opt/homebrew/bin/moonagy');
+  if (process.env.AGYMODEL_BIN) cands.push(process.env.AGYMODEL_BIN);
+  if (process.env.LOCALAPPDATA) cands.push(path.join(process.env.LOCALAPPDATA, 'agymodel', 'bin', 'agymodel.exe'));
+  if (process.env.USERPROFILE) cands.push(path.join(process.env.USERPROFILE, '.local', 'bin', 'agymodel'));
+  cands.push('/usr/local/bin/agymodel', '/opt/homebrew/bin/agymodel');
   for (const c of cands) {
     try { if (fs.existsSync(c)) return c; } catch { /* ignore */ }
   }
@@ -61,9 +61,9 @@ async function ensureGateway() {
   if (await gatewayAlive()) return { ok: true, already: true };
   if (startingGateway) return startingGateway;
   startingGateway = (async () => {
-    const exe = resolveMoonagyExe();
+    const exe = resolveAgymodelExe();
     if (!exe) {
-      return { ok: false, error: 'moonagy executable not found. Reinstall MoonAGY or set MOONAGY_BIN.' };
+      return { ok: false, error: 'Không tìm thấy tệp thực thi agymodel. Hãy cài đặt lại AgyModel hoặc thiết lập biến AGYMODEL_BIN.' };
     }
     try {
       const args = ['serve'];
@@ -78,17 +78,17 @@ async function ensureGateway() {
       await new Promise((r) => setTimeout(r, 400));
       if (await gatewayAlive(1200)) return { ok: true, started: true, exe };
     }
-    return { ok: false, error: 'Gateway did not come up within 20s.', exe };
+    return { ok: false, error: 'Gateway không phản hồi trong 20 giây.', exe };
   })().finally(() => { startingGateway = null; });
   return startingGateway;
 }
 
 const HTML = `<!DOCTYPE html>
-<html lang="en">
+<html lang="vi">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>MoonAGY Studio</title>
+<title>AgyModel Studio</title>
 <script src="/preload.js"></script>
 <style>
   /*
@@ -296,6 +296,18 @@ const HTML = `<!DOCTYPE html>
     justify-content: space-between;
     gap: 8px;
     min-width: 0;
+  }
+  .studio-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  .studio-logo {
+    width: 20px;
+    height: 20px;
+    border-radius: 5px;
+    flex: none;
   }
   .studio-title {
     margin: 0;
@@ -1485,28 +1497,36 @@ const HTML = `<!DOCTYPE html>
 <div class="studio">
   <header class="header">
     <div class="header-row">
-      <h1 class="studio-title">MoonAGY Studio</h1>
+      <div class="studio-brand">
+        <svg class="studio-logo" viewBox="0 0 64 64" aria-hidden="true">
+          <rect width="64" height="64" rx="14" fill="#141519"/>
+          <path d="M11 49.5L26.5 15.5c.7-1.5 2-2.3 3.7-2.3h3.6c1.7 0 3 .8 3.7 2.3l6.1 13.4c-2.6.6-5.2 1.4-7.6 2.5L32 22.8 20.6 47.6c-.7 1.4-2 2.2-3.6 2.2h-4.6c-1.1 0-1.9-.9-1.4-1.9z" fill="#FAF9F6"/>
+          <path d="M19.8 48.2c5.4-10.3 16.6-17.6 32.8-18.9-10.7 2.8-20.1 8.8-27.2 17.4-1.7 1.9-3.9 2.6-5.6 1.5z" fill="#FF6B4A"/>
+          <path d="M38.2 35.1c2.5-1.1 5.1-2 7.8-2.6l7.3 15.5c.5 1-.2 2.1-1.3 2.1h-5.6c-1.5 0-2.8-.8-3.4-2.2l-4.8-12.8z" fill="#FF6B4A"/>
+        </svg>
+        <h1 class="studio-title">AgyModel Studio</h1>
+      </div>
       <div class="header-actions">
-        <span class="live" id="status-pill" role="status" title="Connecting to MoonAGY gateway…">
+        <span class="live" id="status-pill" role="status" title="Đang kết nối tới AgyModel Gateway…">
           <span class="live-dot" aria-hidden="true"></span>
-          <span id="status-label">Connecting</span>
+          <span id="status-label">Đang kết nối</span>
         </span>
-        <button type="button" class="btn btn-primary btn-sm hidden" id="btn-save">Save &amp; Apply</button>
-        <button type="button" class="icon-btn" id="btn-refresh" title="Refresh" aria-label="Refresh status">
+        <button type="button" class="btn btn-primary btn-sm hidden" id="btn-save">Lưu &amp; Áp dụng</button>
+        <button type="button" class="icon-btn" id="btn-refresh" title="Làm mới" aria-label="Làm mới trạng thái">
           <svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 8a5.5 5.5 0 1 1-1.4-3.67L13.5 5.5"/><path d="M13.5 2.5v3h-3"/></svg>
         </button>
-        <button type="button" class="icon-btn" id="btn-theme" title="Theme: following host" aria-label="Toggle color theme">
+        <button type="button" class="icon-btn" id="btn-theme" title="Giao diện: theo ứng dụng" aria-label="Chuyển đổi giao diện sáng/tối">
           <svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="2.75"/><path d="M8 1.75v1.5M8 12.75v1.5M3.58 3.58l1.06 1.06M11.36 11.36l1.06 1.06M1.75 8h1.5M12.75 8h1.5M3.58 12.42l1.06-1.06M11.36 4.64l1.06-1.06"/></svg>
         </button>
       </div>
     </div>
-    <nav class="tabs" id="tabs" role="tablist" aria-label="MoonAGY Studio sections">
-      <button type="button" role="tab" id="tabbtn-models" class="tab active" data-tab="models" aria-controls="panel-models" aria-selected="true">Models <span class="tab-count" id="cnt-models"></span></button>
-      <button type="button" role="tab" id="tabbtn-usage" class="tab" data-tab="usage" aria-controls="panel-usage" aria-selected="false" tabindex="-1">Usage</button>
-      <button type="button" role="tab" id="tabbtn-connect" class="tab" data-tab="connect" aria-controls="panel-connect" aria-selected="false" tabindex="-1">Connect <span class="tab-count" id="cnt-prov"></span></button>
+    <nav class="tabs" id="tabs" role="tablist" aria-label="Các mục trong AgyModel Studio">
+      <button type="button" role="tab" id="tabbtn-models" class="tab active" data-tab="models" aria-controls="panel-models" aria-selected="true">Mô hình <span class="tab-count" id="cnt-models"></span></button>
+      <button type="button" role="tab" id="tabbtn-usage" class="tab" data-tab="usage" aria-controls="panel-usage" aria-selected="false" tabindex="-1">Sử dụng</button>
+      <button type="button" role="tab" id="tabbtn-connect" class="tab" data-tab="connect" aria-controls="panel-connect" aria-selected="false" tabindex="-1">Kết nối <span class="tab-count" id="cnt-prov"></span></button>
       <button type="button" role="tab" id="tabbtn-proxy" class="tab" data-tab="proxy" aria-controls="panel-proxy" aria-selected="false" tabindex="-1">Proxy <span class="tab-count" id="cnt-proxy"></span></button>
-      <button type="button" role="tab" id="tabbtn-more" class="tab" data-tab="more" aria-controls="panel-more" aria-selected="false" tabindex="-1">More</button>
-      <button type="button" role="tab" id="tabbtn-advanced" class="tab" data-tab="advanced" aria-controls="panel-advanced" aria-selected="false" tabindex="-1">Advanced</button>
+      <button type="button" role="tab" id="tabbtn-more" class="tab" data-tab="more" aria-controls="panel-more" aria-selected="false" tabindex="-1">Thêm</button>
+      <button type="button" role="tab" id="tabbtn-advanced" class="tab" data-tab="advanced" aria-controls="panel-advanced" aria-selected="false" tabindex="-1">Nâng cao</button>
     </nav>
   </header>
 
@@ -1514,42 +1534,42 @@ const HTML = `<!DOCTYPE html>
     <div id="alerts" class="alerts" aria-live="polite">
       <div id="alert-offline" class="notice notice-err hidden" role="alert">
         <div class="notice-body">
-          <div class="notice-title">Gateway offline</div>
-          <div class="notice-text" id="alert-offline-msg">Cannot reach the local MoonAGY gateway. Start it with <code>moonagy serve</code> or install the background service with <code>./install.sh</code>.</div>
+          <div class="notice-title">Gateway ngoại tuyến</div>
+          <div class="notice-text" id="alert-offline-msg">Không thể kết nối tới AgyModel Gateway cục bộ. Hãy chạy <code>agymodel serve</code> hoặc cài dịch vụ chạy nền bằng <code>./install.sh</code>.</div>
         </div>
         <div class="notice-actions">
-          <button type="button" class="btn btn-sm" id="btn-retry-offline">Retry</button>
-          <button type="button" class="btn btn-primary btn-sm" id="btn-start-gateway">Start gateway</button>
+          <button type="button" class="btn btn-sm" id="btn-retry-offline">Thử lại</button>
+          <button type="button" class="btn btn-primary btn-sm" id="btn-start-gateway">Khởi động gateway</button>
         </div>
       </div>
 
       <div id="alert-welcome" class="notice hidden">
         <div class="notice-body">
-          <div class="notice-title">Welcome to MoonAGY Studio</div>
-          <div class="notice-text">Add an API provider (URL &amp; key) or sign in with ChatGPT to use custom models in Antigravity.</div>
+          <div class="notice-title">Chào mừng đến với AgyModel Studio</div>
+          <div class="notice-text">Thêm nhà cung cấp API (URL &amp; API key) hoặc đăng nhập ChatGPT để sử dụng mô hình tuỳ chỉnh trong Antigravity.</div>
         </div>
         <div class="notice-actions">
-          <button type="button" class="btn btn-primary btn-sm" id="btn-welcome-connect">Connect</button>
+          <button type="button" class="btn btn-primary btn-sm" id="btn-welcome-connect">Kết nối</button>
         </div>
       </div>
 
       <div id="alert-pending" class="notice notice-warn hidden">
         <div class="notice-body">
-          <div class="notice-title" id="alert-pending-title">Unsaved changes</div>
+          <div class="notice-title" id="alert-pending-title">Thay đổi chưa lưu</div>
           <div class="notice-text" id="alert-pending-text"></div>
         </div>
         <div class="notice-actions">
-          <button type="button" class="btn btn-primary btn-sm" id="btn-pending-apply">Apply now</button>
+          <button type="button" class="btn btn-primary btn-sm" id="btn-pending-apply">Áp dụng ngay</button>
         </div>
       </div>
 
       <div id="alert-restart" class="notice hidden" role="status">
         <div class="notice-body">
-          <div class="notice-title">Antigravity settings updated</div>
-          <div class="notice-text" id="alert-restart-text">If new or changed models do not appear in the model picker, restart Antigravity (IDE or Desktop App).</div>
+          <div class="notice-title">Đã cập nhật cài đặt Antigravity</div>
+          <div class="notice-text" id="alert-restart-text">Nếu mô hình mới hoặc vừa thay đổi chưa hiện trong bộ chọn mô hình, hãy khởi động lại Antigravity (IDE hoặc Desktop App).</div>
         </div>
         <div class="notice-actions">
-          <button type="button" class="icon-btn sm" id="btn-dismiss-restart" title="Dismiss" aria-label="Dismiss restart hint">
+          <button type="button" class="icon-btn sm" id="btn-dismiss-restart" title="Đóng" aria-label="Đóng thông báo khởi động lại">
             <svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>
           </button>
         </div>
@@ -1561,10 +1581,10 @@ const HTML = `<!DOCTYPE html>
       <div class="catalog-tools">
         <label class="search">
           <svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.25"/><path d="m10.25 10.25 3.25 3.25"/></svg>
-          <input type="search" id="model-search" placeholder="Search models or providers…" aria-label="Search models or providers" autocomplete="off" />
+          <input type="search" id="model-search" placeholder="Tìm mô hình hoặc nhà cung cấp…" aria-label="Tìm mô hình hoặc nhà cung cấp" autocomplete="off" />
         </label>
         <span class="catalog-count" id="catalog-count" aria-live="polite"></span>
-        <button type="button" class="btn btn-sm" id="btn-connect-models">+ Connect</button>
+        <button type="button" class="btn btn-sm" id="btn-connect-models">+ Kết nối</button>
       </div>
       <div class="card card-flush hidden" id="models-catalog"></div>
     </section>
@@ -1572,46 +1592,46 @@ const HTML = `<!DOCTYPE html>
     <!-- TAB 2: USAGE -->
     <section class="panel" id="panel-usage" role="tabpanel" aria-labelledby="tabbtn-usage">
       <div class="meta-line">
-        <span>Gateway <code id="meta-endpoint">127.0.0.1:24180</code> · <strong id="meta-inflight">0</strong> active · up <strong id="meta-uptime">0s</strong></span>
+        <span>Gateway <code id="meta-endpoint">127.0.0.1:24180</code> · <strong id="meta-inflight">0</strong> đang xử lý · chạy <strong id="meta-uptime">0s</strong></span>
         <div style="display:flex;align-items:center;gap:6px;">
-          <button type="button" class="ghost-btn sm hidden" id="btn-refresh-quota" title="Fetch live ChatGPT quota for all connected accounts">Refresh quota</button>
-          <button type="button" class="ghost-btn sm" id="btn-reset-breakers">Reset breakers</button>
-          <button type="button" class="ghost-btn sm" id="btn-reset-metrics">Clear metrics</button>
+          <button type="button" class="ghost-btn sm hidden" id="btn-refresh-quota" title="Lấy quota trực tiếp cho tất cả tài khoản ChatGPT đã kết nối">Làm mới quota</button>
+          <button type="button" class="ghost-btn sm" id="btn-reset-breakers">Đặt lại breaker</button>
+          <button type="button" class="ghost-btn sm" id="btn-reset-metrics">Xoá số liệu</button>
         </div>
       </div>
 
       <div class="kpi-strip">
         <div class="kpi-cell">
-          <div class="kl">Requests</div>
+          <div class="kl">Yêu cầu</div>
           <div class="kv" id="k-req">—</div>
           <div class="ks" id="k-err">—</div>
         </div>
         <div class="kpi-cell">
-          <div class="kl">Cache hit rate</div>
+          <div class="kl">Tỉ lệ trúng cache</div>
           <div class="kv ok" id="k-cache">—</div>
           <div class="ks" id="k-ctok">—</div>
         </div>
         <div class="kpi-cell">
-          <div class="kl">Average latency</div>
+          <div class="kl">Độ trễ trung bình</div>
           <div class="kv" id="k-lat">—</div>
           <div class="ks" id="k-ttft">TTFT: —</div>
         </div>
         <div class="kpi-cell">
-          <div class="kl">Estimated API value</div>
+          <div class="kl">Giá trị API ước tính</div>
           <div class="kv" id="k-save">$0.00</div>
-          <div class="ks" id="k-csave">Cache saved $0.00</div>
+          <div class="ks" id="k-csave">Cache tiết kiệm $0.00</div>
         </div>
       </div>
 
       <div class="usage-section-head">
-        <span class="usage-section-title">Providers (click to expand details)</span>
+        <span class="usage-section-title">Nhà cung cấp (bấm để xem chi tiết)</span>
         <span class="mut" id="usage-prov-summary"></span>
       </div>
       <div class="usage-prov-list" id="usage-providers"></div>
 
       <div class="card">
         <div class="ch">
-          <span class="ch-title">Context window <span class="badge b-gray" id="ctx-mod">Idle</span></span>
+          <span class="ch-title">Cửa sổ ngữ cảnh <span class="badge b-gray" id="ctx-mod">Nhàn rỗi</span></span>
           <span class="mono" id="ctx-txt">0 / 1.0M (0%)</span>
         </div>
         <div class="track">
@@ -1623,16 +1643,16 @@ const HTML = `<!DOCTYPE html>
 
       <div class="card">
         <div class="ch">
-          <span class="ch-title">Traffic &amp; cache share</span>
+          <span class="ch-title">Lưu lượng &amp; tỉ lệ cache</span>
           <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
             <div class="legend">
-              <span><i class="lg-dot" style="background:var(--by-primary)"></i>Requests</span>
-              <span><i class="lg-dot" style="background:var(--by-success)"></i>Cached</span>
-              <span><i class="lg-dot" style="background:var(--by-error)"></i>Errors</span>
+              <span><i class="lg-dot" style="background:var(--by-primary)"></i>Yêu cầu</span>
+              <span><i class="lg-dot" style="background:var(--by-success)"></i>Từ cache</span>
+              <span><i class="lg-dot" style="background:var(--by-error)"></i>Lỗi</span>
             </div>
             <div class="segmented" id="chart-range">
-              <button type="button" class="seg-btn active" data-range="hourly">24h</button>
-              <button type="button" class="seg-btn" data-range="daily">14d</button>
+              <button type="button" class="seg-btn active" data-range="hourly">24g</button>
+              <button type="button" class="seg-btn" data-range="daily">14n</button>
             </div>
           </div>
         </div>
@@ -1644,12 +1664,13 @@ const HTML = `<!DOCTYPE html>
     <section class="panel" id="panel-connect" role="tabpanel" aria-labelledby="tabbtn-connect">
       <div class="card">
         <div class="ch">
-          <span class="ch-title" id="connect-api-heading" tabindex="-1">Add API provider</span>
+          <span class="ch-title" id="connect-api-heading" tabindex="-1">Thêm nhà cung cấp API</span>
         </div>
-        <div class="mut" style="margin-bottom:8px;">Pick a preset or scan local runtimes, then enter its Base URL and API key.</div>
+        <div class="mut" style="margin-bottom:8px;">Chọn preset hoặc quét runtime cục bộ, sau đó nhập Base URL và API key.</div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-          <select id="preset-select" aria-label="API provider preset" style="flex:1;min-width:170px;">
-            <option value="openai">OpenAI (Chat Completions)</option>
+          <select id="preset-select" aria-label="Preset nhà cung cấp API" style="flex:1;min-width:170px;">
+            <option value="custom">Tuỳ chỉnh (Customize)</option>
+            <option value="openai" selected>OpenAI (Chat Completions)</option>
             <option value="openai-responses">OpenAI (Responses API / GPT-5+)</option>
             <option value="anthropic">Anthropic Messages API (/v1/messages)</option>
             <option value="openrouter">OpenRouter (openrouter.ai/api/v1)</option>
@@ -1661,52 +1682,52 @@ const HTML = `<!DOCTYPE html>
             <option value="qwen">Qwen / DashScope</option>
             <option value="zai">Z.ai / GLM</option>
             <option value="kimi">Moonshot / Kimi</option>
-            <option value="ollama">Ollama (Local :11434)</option>
-            <option value="lmstudio">LM Studio (Local :1234)</option>
+            <option value="ollama">Ollama (Cục bộ :11434)</option>
+            <option value="lmstudio">LM Studio (Cục bộ :1234)</option>
           </select>
-          <button type="button" class="btn btn-primary btn-sm" id="btn-add-provider">Add provider</button>
-          <button type="button" class="btn btn-sm" id="btn-detect-local" title="Scan for local Ollama, LM Studio, vLLM, or llama.cpp">Detect local</button>
+          <button type="button" class="btn btn-primary btn-sm" id="btn-add-provider">Thêm nhà cung cấp</button>
+          <button type="button" class="btn btn-sm" id="btn-detect-local" title="Quét Ollama, LM Studio, vLLM hoặc llama.cpp trên máy">Quét cục bộ</button>
         </div>
       </div>
 
       <div class="card">
         <div class="ch">
-          <span class="ch-title">ChatGPT Sign-in <span class="badge b-gray" id="chatgpt-pool-ready">0/0 ready</span></span>
+          <span class="ch-title">Đăng nhập ChatGPT <span class="badge b-gray" id="chatgpt-pool-ready">0/0 sẵn sàng</span></span>
         </div>
-        <div class="mut" style="margin-bottom:8px;">Sign in with your ChatGPT plan (separate from OpenAI API keys). Enabled accounts rotate automatically on rate limits.</div>
+        <div class="mut" style="margin-bottom:8px;">Đăng nhập bằng gói ChatGPT của bạn (tách biệt với OpenAI API key). Các tài khoản đang bật sẽ tự động xoay vòng khi gặp giới hạn tần suất.</div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
-          <button type="button" class="btn btn-sm" id="btn-chatgpt-signin" aria-label="Sign in to ChatGPT account">+ Add account</button>
-          <button type="button" class="btn btn-sm" id="btn-chatgpt-import-codex" title="Import an existing Codex CLI login from ~/.codex/auth.json">Import ~/.codex</button>
-          <button type="button" class="btn btn-primary btn-sm" id="btn-chatgpt-models">Fetch &amp; add models</button>
-          <button type="button" class="btn btn-sm hidden" id="btn-chatgpt-reset-cooldowns" title="Clear all account cooldowns">Reset cooldowns</button>
+          <button type="button" class="btn btn-sm" id="btn-chatgpt-signin" aria-label="Đăng nhập tài khoản ChatGPT">+ Thêm tài khoản</button>
+          <button type="button" class="btn btn-sm" id="btn-chatgpt-import-codex" title="Nhập phiên đăng nhập Codex CLI có sẵn từ ~/.codex/auth.json">Nhập ~/.codex</button>
+          <button type="button" class="btn btn-primary btn-sm" id="btn-chatgpt-models">Lấy &amp; thêm mô hình</button>
+          <button type="button" class="btn btn-sm hidden" id="btn-chatgpt-reset-cooldowns" title="Xoá toàn bộ thời gian chờ cooldown của các tài khoản">Xoá cooldown</button>
         </div>
         <div id="chatgpt-signin-url" class="signin-bar hidden">
-          <span>Waiting for browser sign-in…</span>
-          <a id="chatgpt-signin-link" href="#" target="_blank" rel="noopener">Open login URL</a>
-          <button type="button" class="btn btn-sm" id="btn-chatgpt-copy-url">Copy URL</button>
-          <button type="button" class="btn btn-sm btn-danger" id="btn-chatgpt-cancel">Cancel</button>
+          <span>Đang chờ đăng nhập trên trình duyệt…</span>
+          <a id="chatgpt-signin-link" href="#" target="_blank" rel="noopener">Mở liên kết đăng nhập</a>
+          <button type="button" class="btn btn-sm" id="btn-chatgpt-copy-url">Sao chép URL</button>
+          <button type="button" class="btn btn-sm btn-danger" id="btn-chatgpt-cancel">Huỷ</button>
         </div>
-        <div id="chatgpt-accounts" class="mut">Checking ChatGPT accounts…</div>
+        <div id="chatgpt-accounts" class="mut">Đang kiểm tra tài khoản ChatGPT…</div>
         <details class="disclosure" id="chatgpt-options-details">
-          <summary>OAuth mode &amp; pool strategy</summary>
+          <summary>Chế độ OAuth &amp; chiến lược pool</summary>
           <div class="disclosure-body grid-2">
             <div class="field">
-              <label for="chatgpt-auth-mode">OAuth mode</label>
-              <select id="chatgpt-auth-mode" aria-label="ChatGPT OAuth mode">
+              <label for="chatgpt-auth-mode">Chế độ OAuth</label>
+              <select id="chatgpt-auth-mode" aria-label="Chế độ OAuth ChatGPT">
                 <option value="codex" selected>Codex OAuth (Free/Plus/Pro)</option>
                 <option value="siwc">SIWC (sharing beta)</option>
               </select>
             </div>
             <div class="field">
-              <label for="chatgpt-pool-strategy">Pool rotation strategy</label>
-              <select id="chatgpt-pool-strategy" aria-label="Account rotation strategy">
-                <option value="fill-first">Fill first</option>
-                <option value="round-robin">Round-robin</option>
+              <label for="chatgpt-pool-strategy">Chiến lược xoay vòng pool</label>
+              <select id="chatgpt-pool-strategy" aria-label="Chiến lược xoay vòng tài khoản">
+                <option value="fill-first">Fill-First</option>
+                <option value="round-robin">Round-Robin</option>
               </select>
             </div>
             <div class="field hidden" id="chatgpt-sticky-wrap">
-              <label for="chatgpt-pool-sticky">Sticky requests per account</label>
-              <input type="number" id="chatgpt-pool-sticky" min="1" max="50" value="3" title="Consecutive requests per account before rotating" />
+              <label for="chatgpt-pool-sticky">Số yêu cầu liên tiếp mỗi tài khoản</label>
+              <input type="number" id="chatgpt-pool-sticky" min="1" max="50" value="3" title="Số yêu cầu liên tiếp trên cùng một tài khoản trước khi xoay sang tài khoản khác" />
             </div>
           </div>
         </details>
@@ -1720,56 +1741,56 @@ const HTML = `<!DOCTYPE html>
       <div class="card">
         <div class="px-head">
           <div style="min-width:0;">
-            <div class="ch-title" style="margin-bottom:4px;">Outbound proxy</div>
-            <div class="mut">Route upstream provider traffic through one proxy, or rotate across several. A proxy that stops responding is skipped automatically and switched off.</div>
+            <div class="ch-title" style="margin-bottom:4px;">Proxy đầu ra</div>
+            <div class="mut">Định tuyến lưu lượng tới nhà cung cấp qua một proxy hoặc xoay vòng qua nhiều proxy. Proxy ngừng phản hồi sẽ tự động bị bỏ qua và tắt.</div>
           </div>
-          <label class="switch" title="Enable proxy routing">
-            <input type="checkbox" id="px-enabled" aria-label="Enable proxy routing" />
+          <label class="switch" title="Bật định tuyến qua proxy">
+            <input type="checkbox" id="px-enabled" aria-label="Bật định tuyến qua proxy" />
             <span class="switch-track" aria-hidden="true"></span>
           </label>
         </div>
         <div class="px-add">
-          <input type="text" class="px-label" id="px-new-label" placeholder="Label (optional)" aria-label="Proxy label" autocomplete="off" />
-          <input type="text" id="px-new-url" placeholder="host:port · user:pass@host:port · http:// · socks5://" aria-label="Proxy URL" autocomplete="off" />
-          <button type="button" class="btn btn-primary btn-sm" id="px-add">Add proxy</button>
-          <button type="button" class="btn btn-sm" id="px-test-all">Test all</button>
+          <input type="text" class="px-label" id="px-new-label" placeholder="Nhãn (tuỳ chọn)" aria-label="Nhãn proxy" autocomplete="off" />
+          <input type="text" id="px-new-url" placeholder="host:port · user:pass@host:port · http:// · socks5://" aria-label="URL proxy" autocomplete="off" />
+          <button type="button" class="btn btn-primary btn-sm" id="px-add">Thêm proxy</button>
+          <button type="button" class="btn btn-sm" id="px-test-all">Kiểm tra tất cả</button>
         </div>
         <div class="px-list" id="px-list"></div>
       </div>
 
       <div class="card">
-        <div class="ch"><span class="ch-title">How rotation behaves</span></div>
+        <div class="ch"><span class="ch-title">Cơ chế xoay vòng proxy</span></div>
         <div class="mut" style="line-height:1.7;">
-          • Requests rotate across every <strong>enabled</strong> proxy in list order, one request each.<br />
-          • If a proxy cannot be reached, that request is retried on the next proxy. When every proxy is down the request fails clearly instead of leaking your real IP.<br />
-          • A proxy that fails to connect is <strong>switched off automatically</strong> and tagged in its notes — turn it back on once it recovers.<br />
-          • Local runtimes (Ollama, LM Studio, LAN hosts) always stay direct so they never break.<br />
-          • If you switch every proxy off, routing falls back to a direct connection.<br />
-          • Credentials are stored in the config vault and masked everywhere in this panel.
+          • Mỗi yêu cầu sẽ xoay vòng lần lượt qua từng proxy <strong>đang bật</strong> theo thứ tự danh sách.<br />
+          • Nếu không kết nối được tới một proxy, yêu cầu sẽ tự động thử lại qua proxy tiếp theo. Khi tất cả proxy đều chết, yêu cầu sẽ báo lỗi rõ ràng thay vì để lộ IP thật của bạn.<br />
+          • Proxy lỗi kết nối sẽ <strong>tự động bị tắt</strong> và gắn ghi chú — hãy bật lại sau khi proxy hoạt động trở lại.<br />
+          • Các runtime cục bộ (Ollama, LM Studio, máy chủ LAN) luôn kết nối trực tiếp để không bị gián đoạn.<br />
+          • Nếu bạn tắt toàn bộ proxy, hệ thống sẽ tự chuyển về kết nối trực tiếp.<br />
+          • Thông tin đăng nhập được lưu trong kho cấu hình bảo mật và luôn được che ẩn trên giao diện này.
         </div>
       </div>
     </section>
 
     <!-- TAB 4: MORE (Activity, Routing, Integration) -->
     <section class="panel" id="panel-more" role="tabpanel" aria-labelledby="tabbtn-more">
-      <nav class="subnav" id="more-tabs" role="tablist" aria-label="More views">
-        <button type="button" role="tab" id="subbtn-activity" class="subtab active" data-sub="activity" aria-controls="sub-activity" aria-selected="true">Activity <span class="tab-count" id="cnt-reqs"></span></button>
-        <button type="button" role="tab" id="subbtn-routing" class="subtab" data-sub="routing" aria-controls="sub-routing" aria-selected="false" tabindex="-1">Routing</button>
-        <button type="button" role="tab" id="subbtn-integration" class="subtab" data-sub="integration" aria-controls="sub-integration" aria-selected="false" tabindex="-1">Integration</button>
+      <nav class="subnav" id="more-tabs" role="tablist" aria-label="Các mục mở rộng">
+        <button type="button" role="tab" id="subbtn-activity" class="subtab active" data-sub="activity" aria-controls="sub-activity" aria-selected="true">Hoạt động <span class="tab-count" id="cnt-reqs"></span></button>
+        <button type="button" role="tab" id="subbtn-routing" class="subtab" data-sub="routing" aria-controls="sub-routing" aria-selected="false" tabindex="-1">Định tuyến</button>
+        <button type="button" role="tab" id="subbtn-integration" class="subtab" data-sub="integration" aria-controls="sub-integration" aria-selected="false" tabindex="-1">Tích hợp</button>
       </nav>
 
       <!-- SUBVIEW 1: ACTIVITY (Feed) -->
       <div class="subview active" id="sub-activity" role="tabpanel" aria-labelledby="subbtn-activity">
         <div class="toolbar">
           <div class="segmented" id="feed-qf">
-            <button type="button" class="seg-btn active" data-q="">All</button>
-            <button type="button" class="seg-btn" data-q="err">Errors</button>
-            <button type="button" class="seg-btn" data-q="cached">Cached</button>
-            <button type="button" class="seg-btn" data-q="reroute">Rerouted</button>
+            <button type="button" class="seg-btn active" data-q="">Tất cả</button>
+            <button type="button" class="seg-btn" data-q="err">Lỗi</button>
+            <button type="button" class="seg-btn" data-q="cached">Từ cache</button>
+            <button type="button" class="seg-btn" data-q="reroute">Chuyển hướng</button>
           </div>
           <label class="search" style="max-width:240px;">
             <svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.25"/><path d="m10.25 10.25 3.25 3.25"/></svg>
-            <input type="search" id="feed-search" placeholder="Filter model, route, status…" aria-label="Filter request activity" autocomplete="off" />
+            <input type="search" id="feed-search" placeholder="Lọc mô hình, tuyến, trạng thái…" aria-label="Lọc hoạt động yêu cầu" autocomplete="off" />
           </label>
         </div>
         <div class="card" style="padding:4px 16px;">
@@ -1780,66 +1801,66 @@ const HTML = `<!DOCTYPE html>
       <!-- SUBVIEW 3: ROUTING -->
       <div class="subview" id="sub-routing" role="tabpanel" aria-labelledby="subbtn-routing">
         <div class="pipe-strip">
-          <span class="pipe-node">Background guard</span><span>›</span>
-          <span class="pipe-node">Direct lookup</span><span>›</span>
-          <span class="pipe-node">Tier map</span><span>›</span>
-          <span class="pipe-node">Multimodal reroute</span><span>›</span>
-          <span class="pipe-node">Fallback</span>
+          <span class="pipe-node">Lọc tác vụ nền</span><span>›</span>
+          <span class="pipe-node">Tra cứu trực tiếp</span><span>›</span>
+          <span class="pipe-node">Ánh xạ phân tầng</span><span>›</span>
+          <span class="pipe-node">Định tuyến đa phương thức</span><span>›</span>
+          <span class="pipe-node">Dự phòng</span>
         </div>
 
         <div class="card">
-          <div class="ch"><span class="ch-title">Smart routing</span></div>
+          <div class="ch"><span class="ch-title">Định tuyến thông minh</span></div>
           <div class="grid-2">
-            <div class="field"><label for="rt-default">Default model</label><select id="rt-default"></select></div>
-            <div class="field"><label for="rt-flash">Flash tier (fast)</label><select id="rt-flash"></select></div>
-            <div class="field"><label for="rt-flash-lite">Flash Lite tier</label><select id="rt-flash-lite"></select></div>
-            <div class="field"><label for="rt-pro">Pro tier (deep reasoning)</label><select id="rt-pro"></select></div>
+            <div class="field"><label for="rt-default">Mô hình mặc định</label><select id="rt-default"></select></div>
+            <div class="field"><label for="rt-flash">Tầng Flash (nhanh)</label><select id="rt-flash"></select></div>
+            <div class="field"><label for="rt-flash-lite">Tầng Flash Lite</label><select id="rt-flash-lite"></select></div>
+            <div class="field"><label for="rt-pro">Tầng Pro (suy luận sâu)</label><select id="rt-pro"></select></div>
           </div>
           <div class="divider"></div>
           <div class="toggle-row">
-            <div><div class="toggle-label">Background request guard</div><div class="mut">Route title and summary utility calls to fast model</div></div>
-            <label class="switch"><input type="checkbox" id="rt-bg-guard" aria-label="Background request guard" /><span class="switch-track" aria-hidden="true"></span></label>
+            <div><div class="toggle-label">Lọc yêu cầu chạy nền</div><div class="mut">Chuyển các yêu cầu phụ như tạo tiêu đề, tóm tắt sang mô hình nhanh</div></div>
+            <label class="switch"><input type="checkbox" id="rt-bg-guard" aria-label="Lọc yêu cầu chạy nền" /><span class="switch-track" aria-hidden="true"></span></label>
           </div>
           <div class="grid-2" style="margin-top:8px;">
-            <div class="field"><label for="rt-bg-model">Background model</label><select id="rt-bg-model"></select></div>
-            <div class="field"><label for="rt-bg-effort">Background effort</label>
+            <div class="field"><label for="rt-bg-model">Mô hình chạy nền</label><select id="rt-bg-model"></select></div>
+            <div class="field"><label for="rt-bg-effort">Mức suy luận nền</label>
               <select id="rt-bg-effort"><option value="minimal">minimal</option><option value="low">low</option><option value="medium">medium</option></select>
             </div>
           </div>
           <div class="divider"></div>
           <div class="toggle-row">
-            <div><div class="toggle-label">Multimodal auto-route</div><div class="mut">Promote image or video requests to a capable model</div></div>
-            <label class="switch"><input type="checkbox" id="rt-mm-route" aria-label="Multimodal auto-route" /><span class="switch-track" aria-hidden="true"></span></label>
+            <div><div class="toggle-label">Tự động định tuyến đa phương thức</div><div class="mut">Chuyển các yêu cầu có hình ảnh hoặc video sang mô hình hỗ trợ phù hợp</div></div>
+            <label class="switch"><input type="checkbox" id="rt-mm-route" aria-label="Tự động định tuyến đa phương thức" /><span class="switch-track" aria-hidden="true"></span></label>
           </div>
           <div class="grid-1" style="margin-top:8px;">
-            <div class="field"><label for="rt-mm-model">Multimodal target model</label><select id="rt-mm-model"></select></div>
-            <div class="field"><label for="rt-fallback-order">Fallback order (one <code>provider/model</code> per line)</label><textarea id="rt-fallback-order" rows="3"></textarea></div>
+            <div class="field"><label for="rt-mm-model">Mô hình đích đa phương thức</label><select id="rt-mm-model"></select></div>
+            <div class="field"><label for="rt-fallback-order">Thứ tự dự phòng (mỗi dòng một <code>provider/model</code>)</label><textarea id="rt-fallback-order" rows="3"></textarea></div>
           </div>
           <div class="divider"></div>
           <div class="toggle-row">
-            <div class="toggle-label">Automatic fallback on 429 / 5xx</div>
-            <label class="switch"><input type="checkbox" id="rt-fallback-enabled" aria-label="Automatic fallback on 429 or 5xx" /><span class="switch-track" aria-hidden="true"></span></label>
+            <div class="toggle-label">Tự động chuyển dự phòng khi gặp 429 / 5xx</div>
+            <label class="switch"><input type="checkbox" id="rt-fallback-enabled" aria-label="Tự động chuyển dự phòng khi gặp 429 hoặc 5xx" /><span class="switch-track" aria-hidden="true"></span></label>
           </div>
           <div class="toggle-row">
-            <div><div class="toggle-label">Anthropic prompt cache control</div><div class="mut">Sliding ephemeral breakpoints for MoonAGY models only. Native Google/Claude/GPT caching is never touched.</div></div>
-            <label class="switch"><input type="checkbox" id="rt-prompt-cache" aria-label="Anthropic prompt cache control" /><span class="switch-track" aria-hidden="true"></span></label>
+            <div><div class="toggle-label">Kiểm soát prompt cache Anthropic</div><div class="mut">Đặt điểm dừng tạm trượt chỉ cho mô hình AgyModel. Không can thiệp cơ chế cache gốc của Google/Claude/GPT.</div></div>
+            <label class="switch"><input type="checkbox" id="rt-prompt-cache" aria-label="Kiểm soát prompt cache Anthropic" /><span class="switch-track" aria-hidden="true"></span></label>
           </div>
         </div>
 
         <div class="card">
-          <div class="ch"><span class="ch-title">Guardrails &amp; network</span></div>
+          <div class="ch"><span class="ch-title">Giới hạn an toàn &amp; mạng</span></div>
           <div class="grid-2">
-            <div class="field"><label for="gd-rpm">Max requests / min</label><input type="number" id="gd-rpm" min="0" max="10000" /></div>
-            <div class="field"><label for="gd-concurrent">Max concurrent requests</label><input type="number" id="gd-concurrent" min="1" max="128" /></div>
-            <div class="field"><label for="gd-breaker-limit">Breaker failure limit</label><input type="number" id="gd-breaker-limit" min="1" max="50" /></div>
-            <div class="field"><label for="gd-breaker-cooldown">Cooldown (seconds)</label><input type="number" id="gd-breaker-cooldown" min="5" max="600" /></div>
-            <div class="field"><label for="gd-retries">Retries (0–5)</label><input type="number" id="gd-retries" min="0" max="5" /></div>
-            <div class="field"><label for="srv-port">Listen port (restart required)</label><input type="number" id="srv-port" min="1024" max="65535" /></div>
+            <div class="field"><label for="gd-rpm">Yêu cầu tối đa / phút</label><input type="number" id="gd-rpm" min="0" max="10000" /></div>
+            <div class="field"><label for="gd-concurrent">Yêu cầu đồng thời tối đa</label><input type="number" id="gd-concurrent" min="1" max="128" /></div>
+            <div class="field"><label for="gd-breaker-limit">Ngưỡng lỗi mở breaker</label><input type="number" id="gd-breaker-limit" min="1" max="50" /></div>
+            <div class="field"><label for="gd-breaker-cooldown">Thời gian cooldown (giây)</label><input type="number" id="gd-breaker-cooldown" min="5" max="600" /></div>
+            <div class="field"><label for="gd-retries">Số lần thử lại (0–5)</label><input type="number" id="gd-retries" min="0" max="5" /></div>
+            <div class="field"><label for="srv-port">Cổng lắng nghe (cần khởi động lại)</label><input type="number" id="srv-port" min="1024" max="65535" /></div>
           </div>
           <div class="divider"></div>
           <div class="toggle-row">
-            <div><div class="toggle-label">Allow private LAN HTTP upstreams</div><div class="mut">Enable for self-hosted Ollama / vLLM on local LAN IPs</div></div>
-            <label class="switch"><input type="checkbox" id="srv-allow-lan" aria-label="Allow private LAN HTTP upstreams" /><span class="switch-track" aria-hidden="true"></span></label>
+            <div><div class="toggle-label">Cho phép upstream HTTP trong mạng LAN riêng</div><div class="mut">Bật nếu bạn tự host Ollama / vLLM trên địa chỉ IP LAN cục bộ</div></div>
+            <label class="switch"><input type="checkbox" id="srv-allow-lan" aria-label="Cho phép upstream HTTP trong mạng LAN riêng" /><span class="switch-track" aria-hidden="true"></span></label>
           </div>
         </div>
       </div>
@@ -1847,23 +1868,23 @@ const HTML = `<!DOCTYPE html>
       <!-- SUBVIEW 4: INTEGRATION (Antigravity Sync) -->
       <div class="subview" id="sub-integration" role="tabpanel" aria-labelledby="subbtn-integration">
         <div class="card">
-          <div class="ch"><span class="ch-title">Antigravity integration</span></div>
-          <div id="sync-status-box" style="margin-bottom:12px;">Checking…</div>
+          <div class="ch"><span class="ch-title">Tích hợp Antigravity</span></div>
+          <div id="sync-status-box" style="margin-bottom:12px;">Đang kiểm tra…</div>
           <div class="grid-1">
-            <div class="field"><label for="agy-settings-path">CLI settings.json path</label><input type="text" id="agy-settings-path" placeholder="~/.gemini/antigravity-cli/settings.json" /></div>
-            <div class="field"><label for="agy-ide-settings-path">IDE settings.json path (auto-detected)</label><input type="text" id="agy-ide-settings-path" placeholder="~/.config/Antigravity IDE/User/settings.json" /></div>
-            <div class="field"><label for="agy-prefix">Display label prefix (optional)</label><input type="text" id="agy-prefix" placeholder="Leave blank for clean names" /></div>
+            <div class="field"><label for="agy-settings-path">Đường dẫn settings.json của CLI</label><input type="text" id="agy-settings-path" placeholder="~/.gemini/antigravity-cli/settings.json" /></div>
+            <div class="field"><label for="agy-ide-settings-path">Đường dẫn settings.json của IDE (tự nhận diện)</label><input type="text" id="agy-ide-settings-path" placeholder="~/.config/Antigravity IDE/User/settings.json" /></div>
+            <div class="field"><label for="agy-prefix">Tiền tố tên hiển thị (tuỳ chọn)</label><input type="text" id="agy-prefix" placeholder="Để trống để giữ tên gọn" /></div>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
-            <button type="button" class="btn btn-primary btn-sm" id="btn-agy-apply">Apply integration</button>
-            <button type="button" class="btn btn-danger btn-sm" id="btn-agy-remove">Remove integration</button>
+            <button type="button" class="btn btn-primary btn-sm" id="btn-agy-apply">Áp dụng tích hợp</button>
+            <button type="button" class="btn btn-danger btn-sm" id="btn-agy-remove">Gỡ tích hợp</button>
           </div>
         </div>
 
         <div class="card">
           <div class="ch">
-            <span class="ch-title">Generated settings.json snippet</span>
-            <button type="button" class="btn btn-sm" id="btn-copy-snippet">Copy JSON</button>
+            <span class="ch-title">Đoạn cấu hình settings.json được tạo</span>
+            <button type="button" class="btn btn-sm" id="btn-copy-snippet">Sao chép JSON</button>
           </div>
           <pre id="agy-snippet">{}</pre>
         </div>
@@ -1871,10 +1892,10 @@ const HTML = `<!DOCTYPE html>
     </section>
     <section class="panel" id="panel-advanced" role="tabpanel" aria-labelledby="tabbtn-advanced">
       <div class="card">
-        <div class="ch"><span class="ch-title">Orchestrator mode</span></div>
+        <div class="ch"><span class="ch-title">Chế độ Orchestrator</span></div>
         <div class="toggle-row">
-          <div><div class="toggle-label">Unlock Orchestrator mode (free tiers)</div><div class="mut">Injects the tier-gated Orchestrator selector so accounts whose catalog lacks it can run Orchestrator/Executor on MoonAGY models, defaulting both slots to your MoonAGY models. Restart Antigravity after applying.</div></div>
-          <label class="switch"><input type="checkbox" id="agy-unlock-orch" aria-label="Unlock Orchestrator mode" /><span class="switch-track" aria-hidden="true"></span></label>
+          <div><div class="toggle-label">Mở khoá chế độ Orchestrator (gói miễn phí)</div><div class="mut">Chèn bộ chọn Orchestrator bị giới hạn theo gói để tài khoản chưa có mục này vẫn chạy được Orchestrator/Executor trên mô hình AgyModel, mặc định gán cả hai ô bằng mô hình AgyModel của bạn. Hãy khởi động lại Antigravity sau khi áp dụng.</div></div>
+          <label class="switch"><input type="checkbox" id="agy-unlock-orch" aria-label="Mở khoá chế độ Orchestrator" /><span class="switch-track" aria-hidden="true"></span></label>
         </div>
       </div>
     </section>
@@ -1884,7 +1905,7 @@ const HTML = `<!DOCTYPE html>
 <div class="toasts" id="toasts" role="status" aria-live="polite" aria-atomic="false"></div>
 
 <script>
-const THEME_KEY = 'moonagy-sidecar-theme';
+const THEME_KEY = 'agymodel-sidecar-theme';
 
 const state = {
   tab: 'models',
@@ -1972,9 +1993,10 @@ function updateThemeButton(override, resolved) {
   const btn = $('#btn-theme');
   if (!btn) return;
   btn.classList.toggle('active', !!override);
+  const themeName = (t) => (t === 'dark' ? 'tối' : 'sáng');
   const msg = override
-    ? ('Theme override: ' + override + ' (click to follow host)')
-    : ('Theme: following host (' + resolved + ') — click to override');
+    ? ('Giao diện tuỳ chọn: ' + themeName(override) + ' (bấm để theo ứng dụng)')
+    : ('Giao diện: theo ứng dụng (' + themeName(resolved) + ') — bấm để đổi');
   btn.title = msg;
   btn.setAttribute('aria-label', msg);
 }
@@ -2036,7 +2058,7 @@ function confirmDialog(opts = {}) {
     const title = document.createElement('div');
     title.className = 'dlg-title';
     title.id = 'dlg-title';
-    title.textContent = opts.title || 'Please confirm';
+    title.textContent = opts.title || 'Xác nhận thao tác';
 
     const msg = document.createElement('div');
     msg.className = 'dlg-msg';
@@ -2049,12 +2071,12 @@ function confirmDialog(opts = {}) {
     const cancelBtn = document.createElement('button');
     cancelBtn.type = 'button';
     cancelBtn.className = 'btn btn-sm';
-    cancelBtn.textContent = opts.cancelLabel || 'Cancel';
+    cancelBtn.textContent = opts.cancelLabel || 'Huỷ';
 
     const okBtn = document.createElement('button');
     okBtn.type = 'button';
     okBtn.className = 'btn btn-sm ' + (opts.danger ? 'btn-danger' : 'btn-primary');
-    okBtn.textContent = opts.confirmLabel || 'Confirm';
+    okBtn.textContent = opts.confirmLabel || 'Xác nhận';
 
     actions.appendChild(cancelBtn);
     actions.appendChild(okBtn);
@@ -2095,7 +2117,7 @@ function extractSettingsChanged(res) {
 
 function showRestartHint(text) {
   state.restartHintVisible = true;
-  state.restartHintText = text || 'If new or changed models do not appear in the model picker, restart Antigravity (IDE or Desktop App).';
+  state.restartHintText = text || 'Nếu mô hình mới hoặc vừa thay đổi chưa hiện trong bộ chọn mô hình, hãy khởi động lại Antigravity (IDE hoặc Desktop App).';
   renderHeaderAndAlerts();
 }
 
@@ -2109,7 +2131,7 @@ function markDirty(v = true, rerenderCatalog = true) {
   const saveBtn = $('#btn-save');
   if (saveBtn) {
     saveBtn.classList.toggle('hidden', !v);
-    saveBtn.setAttribute('aria-label', v ? 'Save and apply pending configuration changes' : 'Configuration saved');
+    saveBtn.setAttribute('aria-label', v ? 'Lưu và áp dụng các thay đổi cấu hình đang chờ' : 'Đã lưu cấu hình');
   }
   renderHeaderAndAlerts();
   if (rerenderCatalog) renderModelCatalog();
@@ -2159,7 +2181,7 @@ async function loadAll(preserveDraft = false) {
     renderAll(preserveDraft);
   } catch (err) {
     state.offline = true;
-    state.offlineError = err.message || 'Gateway unreachable';
+    state.offlineError = err.message || 'Không thể kết nối Gateway';
     renderHeaderAndAlerts();
     if (!preserveDraft) toast(err.message, 'err');
     if (!state.autoStartTried) {
@@ -2174,7 +2196,7 @@ async function autoStartGateway() {
   try {
     const out = await api('/api/gateway/ensure', 'POST', {});
     if (out && out.ok) {
-      toast(out.already ? 'Gateway is up.' : 'Gateway started.');
+      toast(out.already ? 'Gateway đang chạy.' : 'Đã khởi động Gateway.');
       await loadAll(false);
     } else if (out && out.error) {
       toast(out.error, 'err');
@@ -2194,12 +2216,12 @@ function getPendingSyncSummary() {
   const idePending = !!(agy.ide?.installed && !agy.ide?.inSync);
   if (pendingCount === 0 && hookOk && !idePending) return { pending: false, detail: '' };
   const parts = [];
-  if (pendingCount > 0) parts.push(pendingCount + ' model' + (pendingCount === 1 ? '' : 's') + ' pending sync');
-  if (idePending) parts.push('IDE settings pending sync');
-  if (!hookOk) parts.push('desktop hook inactive');
+  if (pendingCount > 0) parts.push(pendingCount + ' mô hình chờ đồng bộ');
+  if (idePending) parts.push('cài đặt IDE chờ đồng bộ');
+  if (!hookOk) parts.push('chưa kích hoạt desktop hook');
   return {
     pending: true,
-    detail: parts.length ? (parts.join(' · ') + '. Apply to update Antigravity.') : 'Antigravity integration needs to be applied.',
+    detail: parts.length ? (parts.join(' · ') + '. Áp dụng để cập nhật Antigravity.') : 'Cần áp dụng tích hợp Antigravity.',
   };
 }
 
@@ -2212,23 +2234,23 @@ function renderHeaderAndAlerts() {
 
   if (state.offline) {
     pill.className = 'live is-off';
-    label.textContent = 'Offline';
-    pill.title = 'Gateway offline (' + ep + '): ' + (state.offlineError || 'unreachable');
+    label.textContent = 'Ngoại tuyến';
+    pill.title = 'Gateway ngoại tuyến (' + ep + '): ' + (state.offlineError || 'không thể kết nối');
   } else if (!ov) {
     pill.className = 'live';
-    label.textContent = 'Connecting';
-    pill.title = 'Connecting to gateway (' + ep + ')…';
+    label.textContent = 'Đang kết nối';
+    pill.title = 'Đang kết nối tới Gateway (' + ep + ')…';
   } else if (state.dirty || syncInfo.pending) {
     pill.className = 'live is-warn';
-    label.textContent = 'Needs apply';
+    label.textContent = 'Cần áp dụng';
     pill.title = state.dirty
-      ? 'Unsaved configuration draft · ' + ep
+      ? 'Bản nháp cấu hình chưa lưu · ' + ep
       : (syncInfo.detail + ' · ' + ep);
   } else {
     pill.className = 'live is-live';
     const inFlight = Number(ov.inFlight || 0);
-    label.textContent = inFlight > 0 ? ('Live · ' + inFlight + ' active') : 'Live';
-    pill.title = 'Gateway ' + ep + ' · ' + inFlight + ' active · up ' + fmtUp(ov.uptimeSec);
+    label.textContent = inFlight > 0 ? ('Đang chạy · ' + inFlight + ' tác vụ') : 'Đang chạy';
+    pill.title = 'Gateway ' + ep + ' · ' + inFlight + ' đang xử lý · chạy ' + fmtUp(ov.uptimeSec);
   }
 
   const saveBtn = $('#btn-save');
@@ -2243,7 +2265,7 @@ function renderHeaderAndAlerts() {
     offEl.classList.remove('hidden');
     const detail = state.offlineError ? (' (' + state.offlineError + ')') : '';
     $('#alert-offline-msg').innerHTML =
-      'Cannot reach the local MoonAGY gateway' + esc(detail) + '. Click <strong>Start gateway</strong> to launch it from here, or run <code>moonagy serve</code> in a terminal.';
+      'Không thể kết nối tới AgyModel Gateway cục bộ' + esc(detail) + '. Bấm <strong>Khởi động gateway</strong> để bật ngay tại đây, hoặc chạy <code>agymodel serve</code> trong terminal.';
     welEl.classList.add('hidden');
     penEl.classList.add('hidden');
   } else {
@@ -2255,13 +2277,13 @@ function renderHeaderAndAlerts() {
     if (state.config && (state.dirty || (provs.length > 0 && syncInfo.pending))) {
       penEl.classList.remove('hidden');
       if (state.dirty) {
-        $('#alert-pending-title').textContent = 'Unsaved changes';
-        $('#alert-pending-text').textContent = 'Save and apply your changes to update Antigravity.';
-        $('#btn-pending-apply').textContent = 'Save & Apply';
+        $('#alert-pending-title').textContent = 'Thay đổi chưa lưu';
+        $('#alert-pending-text').textContent = 'Lưu và áp dụng thay đổi để cập nhật Antigravity.';
+        $('#btn-pending-apply').textContent = 'Lưu & Áp dụng';
       } else {
-        $('#alert-pending-title').textContent = 'Antigravity sync pending';
+        $('#alert-pending-title').textContent = 'Đang chờ đồng bộ Antigravity';
         $('#alert-pending-text').textContent = syncInfo.detail;
-        $('#btn-pending-apply').textContent = 'Apply now';
+        $('#btn-pending-apply').textContent = 'Áp dụng ngay';
       }
     } else {
       penEl.classList.add('hidden');
@@ -2270,7 +2292,7 @@ function renderHeaderAndAlerts() {
 
   if (state.restartHintVisible) {
     $('#alert-restart-text').textContent = state.restartHintText ||
-      'If new or changed models do not appear in the model picker, restart Antigravity (IDE or Desktop App).';
+      'Nếu mô hình mới hoặc vừa thay đổi chưa hiện trong bộ chọn mô hình, hãy khởi động lại Antigravity (IDE hoặc Desktop App).';
     rstEl.classList.remove('hidden');
   } else {
     rstEl.classList.add('hidden');
@@ -2407,11 +2429,11 @@ function providerKindLabel(p) {
     }
     const now = Date.now();
     const ready = accounts.filter((a) => !a.disabled && a.status === 'connected' && !(a.cooldownUntil > now)).length;
-    return 'ChatGPT OAuth · Pool (' + ready + '/' + accounts.length + ' ready)';
+    return 'ChatGPT OAuth · Pool (' + ready + '/' + accounts.length + ' sẵn sàng)';
   }
   if (p.auth === 'none') {
     const host = providerHost(p.baseUrl);
-    return host ? 'Local · ' + host : 'Local';
+    return host ? 'Cục bộ · ' + host : 'Cục bộ';
   }
   const host = providerHost(p.baseUrl);
   return host ? 'API Key · ' + host : 'API Key';
@@ -2426,7 +2448,7 @@ function renderModelCatalog() {
   const syncKeys = state.overview?.antigravity?.syncedKeys || [];
 
   if (!providers.length) {
-    $('#catalog-count').textContent = '0 models';
+    $('#catalog-count').textContent = '0 mô hình';
     host.classList.add('hidden');
     host.innerHTML = '';
     return;
@@ -2461,36 +2483,36 @@ function renderModelCatalog() {
       /* Show only exceptions (omit routine synced-state badges) */
       let statusBadge = '';
       if (isSavingThis) {
-        statusBadge = '<span class="badge b-gray">Saving…</span>';
+        statusBadge = '<span class="badge b-gray">Đang lưu…</span>';
       } else if (!p.enabled) {
-        statusBadge = '<span class="badge b-gray">Provider off</span>' +
-          (willRemoveFromSync ? '<span class="badge b-warn">Pending</span>' : '');
+        statusBadge = '<span class="badge b-gray">Nhà cung cấp đang tắt</span>' +
+          (willRemoveFromSync ? '<span class="badge b-warn">Chờ áp dụng</span>' : '');
       } else if (!m.enabled) {
-        statusBadge = willRemoveFromSync ? '<span class="badge b-warn">Pending</span>' : '';
+        statusBadge = willRemoveFromSync ? '<span class="badge b-warn">Chờ áp dụng</span>' : '';
       } else if (!state.dirty && labelOwners.length > 1) {
-        statusBadge = '<span class="badge b-warn" title="Multiple enabled models share this display name">Duplicate name</span>';
+        statusBadge = '<span class="badge b-warn" title="Nhiều mô hình đang bật có cùng tên hiển thị">Trùng tên</span>';
       } else if (state.dirty || !currentlySynced) {
-        statusBadge = '<span class="badge b-warn">Pending</span>';
+        statusBadge = '<span class="badge b-warn">Chờ áp dụng</span>';
       }
 
       const testBadge = test
         ? (test.ok
-            ? '<span class="m-test-res ok" role="status" aria-live="polite" title="Last test succeeded">✓ ' + (Number(test.ms) || 0) + 'ms</span>'
-            : '<span class="badge b-err" role="status" aria-live="polite" title="' + esc(test.err || 'Test failed') + '">Test failed</span>')
+            ? '<span class="m-test-res ok" role="status" aria-live="polite" title="Lần kiểm tra gần nhất thành công">✓ ' + (Number(test.ms) || 0) + 'ms</span>'
+            : '<span class="badge b-err" role="status" aria-live="polite" title="' + esc(test.err || 'Kiểm tra thất bại') + '">Lỗi kiểm tra</span>')
         : '';
 
       const rowDim = (!p.enabled || !m.enabled) ? ' is-dim' : '';
       return '<div class="catalog-row' + rowDim + '">' +
         '<label class="switch">' +
-          '<input type="checkbox" class="cat-en" aria-label="Enable ' + esc(displayName) + ' on ' + esc(p.name || p.id) + '" data-p="' + esc(p.id) + '" data-m="' + esc(m.id) + '" ' + (m.enabled ? 'checked' : '') + (state.savingConfig ? ' disabled' : '') + ' />' +
+          '<input type="checkbox" class="cat-en" aria-label="Bật ' + esc(displayName) + ' trên ' + esc(p.name || p.id) + '" data-p="' + esc(p.id) + '" data-m="' + esc(m.id) + '" ' + (m.enabled ? 'checked' : '') + (state.savingConfig ? ' disabled' : '') + ' />' +
           '<span class="switch-track" aria-hidden="true"></span>' +
         '</label>' +
         '<span class="cat-name">' + esc(displayName) + '</span>' +
         (showIdCode ? '<code>' + esc(m.id) + '</code>' : '') +
         statusBadge + testBadge +
         '<span class="spacer"></span>' +
-        '<button type="button" class="ghost-btn sm cat-test" aria-label="Test ' + esc(displayName) + ' on ' + esc(p.name || p.id) + '" data-p="' + esc(p.id) + '" data-m="' + esc(m.id) + '">Test</button>' +
-        '<button type="button" class="ghost-btn sm cat-configure" aria-label="Configure provider ' + esc(p.name || p.id) + '" data-p="' + esc(p.id) + '">Configure</button>' +
+        '<button type="button" class="ghost-btn sm cat-test" aria-label="Kiểm tra ' + esc(displayName) + ' trên ' + esc(p.name || p.id) + '" data-p="' + esc(p.id) + '" data-m="' + esc(m.id) + '">Kiểm tra</button>' +
+        '<button type="button" class="ghost-btn sm cat-configure" aria-label="Cấu hình nhà cung cấp ' + esc(p.name || p.id) + '" data-p="' + esc(p.id) + '">Cấu hình</button>' +
       '</div>';
     }).join('');
     return '<div class="catalog-group">' +
@@ -2498,22 +2520,22 @@ function renderModelCatalog() {
         '<div class="catalog-group-title">' +
           '<span>' + esc(p.name || p.id) + '</span>' +
           '<span class="catalog-group-meta">' + esc(kind) + '</span>' +
-          (!p.enabled ? '<span class="badge b-gray">Disabled</span>' : '') +
+          (!p.enabled ? '<span class="badge b-gray">Đang tắt</span>' : '') +
         '</div>' +
       '</div>' +
       rows +
     '</div>';
   }).join('');
 
-  $('#catalog-count').textContent = total + ' model' + (total === 1 ? '' : 's');
+  $('#catalog-count').textContent = total + ' mô hình';
   if (groups) {
     host.innerHTML = groups;
   } else if (configuredTotal === 0) {
-    host.innerHTML = '<div class="empty-state"><strong>No models added yet</strong>Add or fetch models for your connected providers in Connect.<div style="margin-top:8px;"><button type="button" class="btn btn-sm" id="catalog-open-connect">Open Connect</button></div></div>';
+    host.innerHTML = '<div class="empty-state"><strong>Chưa có mô hình nào</strong>Hãy thêm hoặc lấy danh sách mô hình cho nhà cung cấp đã kết nối trong tab Kết nối.<div style="margin-top:8px;"><button type="button" class="btn btn-sm" id="catalog-open-connect">Mở tab Kết nối</button></div></div>';
     const openBtn = $('#catalog-open-connect');
     if (openBtn) openBtn.onclick = () => { setTab('connect'); $('#connect-api-heading')?.focus(); };
   } else {
-    host.innerHTML = '<div class="empty-state">No models match this search.</div>';
+    host.innerHTML = '<div class="empty-state">Không tìm thấy mô hình phù hợp.</div>';
   }
 
   host.querySelectorAll('.cat-en').forEach((el) => {
@@ -2576,12 +2598,12 @@ async function toggleCatalogModel(pid, mid, checkboxEl) {
 
     const changed = extractSettingsChanged(res);
     if (res.syncError) {
-      toast('Saved ' + displayName + ', but sync note: ' + res.syncError, 'err');
+      toast('Đã lưu ' + displayName + ', lưu ý đồng bộ: ' + res.syncError, 'err');
     } else if (changed) {
-      showRestartHint('Antigravity settings updated. If new or changed models do not appear in the model picker, restart Antigravity (IDE or Desktop App).');
-      toast('Applied ' + displayName + '. Restart Antigravity if it does not appear.');
+      showRestartHint('Đã cập nhật cài đặt Antigravity. Nếu mô hình mới hoặc vừa thay đổi chưa hiện trong bộ chọn mô hình, hãy khởi động lại Antigravity (IDE hoặc Desktop App).');
+      toast('Đã áp dụng ' + displayName + '. Hãy khởi động lại Antigravity nếu chưa thấy hiển thị.');
     } else {
-      toast('Applied ' + displayName + '.');
+      toast('Đã áp dụng ' + displayName + '.');
     }
 
     await loadAll(false);
@@ -2594,12 +2616,12 @@ async function toggleCatalogModel(pid, mid, checkboxEl) {
     state.savingModelKey = '';
     if (err.offline) {
       state.offline = true;
-      state.offlineError = err.message || 'Gateway unreachable';
+      state.offlineError = err.message || 'Không thể kết nối Gateway';
     }
     markDirty(true, false);
     renderModelCatalog();
     renderProviders();
-    toast('Failed to apply ' + displayName + ': ' + err.message, 'err');
+    toast('Không thể áp dụng ' + displayName + ': ' + err.message, 'err');
   } finally {
     const ref = Array.from(document.querySelectorAll('#models-catalog .cat-en')).find(
       (x) => x.dataset.p === pid && x.dataset.m === mid
@@ -2614,24 +2636,24 @@ function fmtResetIn(iso) {
   const ts = Date.parse(iso);
   if (!Number.isFinite(ts)) return '';
   const diffSec = Math.max(0, Math.round((ts - Date.now()) / 1000));
-  if (diffSec === 0) return 'resets soon';
+  if (diffSec === 0) return 'sắp đặt lại';
   const d = Math.floor(diffSec / 86400);
   const h = Math.floor((diffSec % 86400) / 3600);
   const m = Math.floor((diffSec % 3600) / 60);
-  if (d > 0) return 'resets in ' + d + 'd ' + h + 'h';
-  if (h > 0) return 'resets in ' + h + 'h ' + m + 'm';
-  return 'resets in ' + Math.max(1, m) + 'm';
+  if (d > 0) return 'đặt lại sau ' + d + 'n ' + h + 'g';
+  if (h > 0) return 'đặt lại sau ' + h + 'g ' + m + 'p';
+  return 'đặt lại sau ' + Math.max(1, m) + 'p';
 }
 
 function fmtRelativeTime(iso) {
-  if (!iso) return 'never';
+  if (!iso) return 'chưa có';
   const ts = Date.parse(iso);
   if (!Number.isFinite(ts)) return '';
   const diffSec = Math.max(0, Math.round((Date.now() - ts) / 1000));
-  if (diffSec < 60) return diffSec + 's ago';
-  if (diffSec < 3600) return Math.floor(diffSec / 60) + 'm ago';
-  if (diffSec < 86400) return Math.floor(diffSec / 3600) + 'h ago';
-  return Math.floor(diffSec / 86400) + 'd ago';
+  if (diffSec < 60) return diffSec + ' giây trước';
+  if (diffSec < 3600) return Math.floor(diffSec / 60) + ' phút trước';
+  if (diffSec < 86400) return Math.floor(diffSec / 3600) + ' giờ trước';
+  return Math.floor(diffSec / 86400) + ' ngày trước';
 }
 
 function maybeLoadChatGPTUsage(force = false) {
@@ -2647,7 +2669,7 @@ async function loadChatGPTUsage(force = false) {
   state.chatgptUsageLoading = true;
   state.chatgptUsageError = '';
   const btn = $('#btn-refresh-quota');
-  if (btn) { btn.disabled = true; btn.textContent = 'Refreshing…'; }
+  if (btn) { btn.disabled = true; btn.textContent = 'Đang làm mới…'; }
   renderProviderUsageCards();
   try {
     const res = await api('/api/chatgpt/usage', 'POST', { force: !!force });
@@ -2657,13 +2679,13 @@ async function loadChatGPTUsage(force = false) {
     });
     state.chatgptUsage = map;
     state.chatgptUsageFetchedAt = Date.now();
-    if (force) toast('Refreshed ChatGPT account quotas.');
+    if (force) toast('Đã làm mới quota tài khoản ChatGPT.');
   } catch (err) {
-    state.chatgptUsageError = err.message || 'Quota check failed';
-    if (force) toast('Quota check failed: ' + state.chatgptUsageError, 'err');
+    state.chatgptUsageError = err.message || 'Kiểm tra quota thất bại';
+    if (force) toast('Kiểm tra quota thất bại: ' + state.chatgptUsageError, 'err');
   } finally {
     state.chatgptUsageLoading = false;
-    if (btn) { btn.disabled = false; btn.textContent = 'Refresh quota'; }
+    if (btn) { btn.disabled = false; btn.textContent = 'Làm mới quota'; }
     renderProviderUsageCards();
   }
 }
@@ -2671,19 +2693,19 @@ async function loadChatGPTUsage(force = false) {
 function fmtWindowLabel(fallbackLabel, win) {
   const sec = Number(win?.windowSeconds || 0);
   if (!sec) return fallbackLabel;
-  if (sec >= 2419200 && sec <= 2764800) return 'Monthly (' + Math.round(sec / 86400) + 'd)';
-  if (sec === 604800) return 'Weekly (7d)';
-  if (sec >= 86400) return Math.round(sec / 86400) + 'd window';
-  if (sec >= 3600) return Math.round(sec / 3600) + 'h Session';
+  if (sec >= 2419200 && sec <= 2764800) return 'Theo tháng (' + Math.round(sec / 86400) + 'n)';
+  if (sec === 604800) return 'Theo tuần (7n)';
+  if (sec >= 86400) return 'Khung ' + Math.round(sec / 86400) + 'n';
+  if (sec >= 3600) return 'Phiên ' + Math.round(sec / 3600) + 'g';
   return fallbackLabel;
 }
 
 function fmtWindowShort(win) {
   const sec = Number(win?.windowSeconds || 0);
   if (!sec) return 'Quota';
-  if (sec >= 86400) return Math.round(sec / 86400) + 'd';
-  if (sec >= 3600) return Math.round(sec / 3600) + 'h';
-  return Math.max(1, Math.round(sec / 60)) + 'm';
+  if (sec >= 86400) return Math.round(sec / 86400) + 'n';
+  if (sec >= 3600) return Math.round(sec / 3600) + 'g';
+  return Math.max(1, Math.round(sec / 60)) + 'p';
 }
 
 function renderQuotaWindow(label, win) {
@@ -2695,12 +2717,12 @@ function renderQuotaWindow(label, win) {
   return '<div class="quota-item">' +
     '<div class="quota-row">' +
       '<span class="quota-label">' + esc(label) + '</span>' +
-      '<span class="quota-val">' + rem.toFixed(0) + '% left</span>' +
+      '<span class="quota-val">còn ' + rem.toFixed(0) + '%</span>' +
     '</div>' +
     '<div class="quota-track" role="progressbar" aria-label="' + esc(label) + '" aria-valuenow="' + Math.round(rem) + '" aria-valuemin="0" aria-valuemax="100">' +
       '<div class="quota-fill' + fillCls + '" style="width:' + rem.toFixed(1) + '%"></div>' +
     '</div>' +
-    '<div class="quota-meta">' + used.toFixed(0) + '% used' + (resetTxt ? ' · ' + esc(resetTxt) : '') + '</div>' +
+    '<div class="quota-meta">đã dùng ' + used.toFixed(0) + '%' + (resetTxt ? ' · ' + esc(resetTxt) : '') + '</div>' +
   '</div>';
 }
 
@@ -2715,13 +2737,13 @@ function renderChatGPTQuotaSection(providerId) {
   const now = Date.now();
   const usageMap = state.chatgptUsage || {};
   const fetchedNote = state.chatgptUsageLoading
-    ? 'Checking live quotas…'
+    ? 'Đang kiểm tra quota trực tiếp…'
     : state.chatgptUsageFetchedAt
-      ? 'Updated ' + fmtRelativeTime(new Date(state.chatgptUsageFetchedAt).toISOString())
-      : 'Click Refresh quota for live 5h/weekly limits';
+      ? 'Cập nhật ' + fmtRelativeTime(new Date(state.chatgptUsageFetchedAt).toISOString())
+      : 'Bấm Làm mới quota để xem giới hạn 5g/tuần trực tiếp';
 
   if (!accounts.length) {
-    return '<div class="mut">No ChatGPT accounts connected yet. Open <strong>Connect</strong> to sign in.</div>';
+    return '<div class="mut">Chưa kết nối tài khoản ChatGPT nào. Mở tab <strong>Kết nối</strong> để đăng nhập.</div>';
   }
 
   const cards = accounts.map((a) => {
@@ -2730,18 +2752,18 @@ function renderChatGPTQuotaSection(providerId) {
     const cooling = a.cooldownUntil > now;
     const plan = q?.planType || a.planType || '';
     let statusBadge;
-    if (a.disabled) statusBadge = '<span class="badge b-gray">Disabled</span>';
-    else if (a.status === 'reauth_required') statusBadge = '<span class="badge b-err">Re-auth needed</span>';
-    else if (q?.limitReached) statusBadge = '<span class="badge b-err">Limit reached</span>';
-    else if (cooling) statusBadge = '<span class="badge b-warn" data-cooldown-until="' + (Number(a.cooldownUntil) || 0) + '" title="' + esc(a.cooldownReason || 'rate limited') + '">Cooldown ' + fmtCooldown(a.cooldownUntil - now) + '</span>';
-    else statusBadge = '<span class="badge b-ok">Ready</span>';
+    if (a.disabled) statusBadge = '<span class="badge b-gray">Đang tắt</span>';
+    else if (a.status === 'reauth_required') statusBadge = '<span class="badge b-err">Cần đăng nhập lại</span>';
+    else if (q?.limitReached) statusBadge = '<span class="badge b-err">Hết hạn mức</span>';
+    else if (cooling) statusBadge = '<span class="badge b-warn" data-cooldown-until="' + (Number(a.cooldownUntil) || 0) + '" title="' + esc(a.cooldownReason || 'đạt giới hạn tần suất') + '">Cooldown ' + fmtCooldown(a.cooldownUntil - now) + '</span>';
+    else statusBadge = '<span class="badge b-ok">Sẵn sàng</span>';
 
     let quotaHTML = '';
     if (q && q.status === 'ok') {
       const qs = q.quotas || {};
       const items = [
-        renderQuotaWindow(fmtWindowLabel('Session', qs.session), qs.session),
-        renderQuotaWindow(fmtWindowLabel('Weekly', qs.weekly), qs.weekly),
+        renderQuotaWindow(fmtWindowLabel('Phiên', qs.session), qs.session),
+        renderQuotaWindow(fmtWindowLabel('Tuần', qs.weekly), qs.weekly),
         renderQuotaWindow('Code Review (' + fmtWindowShort(qs.review_session) + ')', qs.review_session),
         renderQuotaWindow('Code Review (' + fmtWindowShort(qs.review_weekly) + ')', qs.review_weekly),
         renderQuotaWindow('Spark (' + fmtWindowShort(qs.spark_session) + ')', qs.spark_session),
@@ -2749,11 +2771,11 @@ function renderChatGPTQuotaSection(providerId) {
       ].filter(Boolean);
       quotaHTML = items.length
         ? '<div class="quota-grid">' + items.join('') + '</div>'
-        : '<div class="mut">Connected — no active rate-limit window reported yet (triggers after first request).</div>';
+        : '<div class="mut">Đã kết nối — chưa có khung giới hạn nào được báo cáo (sẽ hiện sau yêu cầu đầu tiên).</div>';
     } else if (q && (q.status === 'unsupported' || q.status === 'unavailable' || q.status === 'error')) {
-      quotaHTML = '<div class="mut">' + esc(q.message || 'Live quota unavailable for this account.') + '</div>';
+      quotaHTML = '<div class="mut">' + esc(q.message || 'Không hỗ trợ xem quota trực tiếp cho tài khoản này.') + '</div>';
     } else if (state.chatgptUsageLoading) {
-      quotaHTML = '<div class="mut">Loading live quota…</div>';
+      quotaHTML = '<div class="mut">Đang tải quota trực tiếp…</div>';
     } else if (state.chatgptUsageError) {
       quotaHTML = '<div class="mut" style="color:var(--by-error);">' + esc(state.chatgptUsageError) + '</div>';
     }
@@ -2764,9 +2786,9 @@ function renderChatGPTQuotaSection(providerId) {
     const tokCache = Number(st?.cacheReadTokens || 0);
     const tokOut = Number(st?.outputTokens || 0);
     const avgMs = Number(st?.avgLatencyMs || 0);
-    const lastTxt = st?.lastRequestAt ? (' · last ' + fmtRelativeTime(st.lastRequestAt)) : '';
+    const lastTxt = st?.lastRequestAt ? (' · gần nhất ' + fmtRelativeTime(st.lastRequestAt)) : '';
     const creditsBadge = (q && Number(q.resetCredits) > 0)
-      ? '<span class="badge b-primary">' + Number(q.resetCredits) + ' reset credit' + (Number(q.resetCredits) === 1 ? '' : 's') + '</span>'
+      ? '<span class="badge b-primary">' + Number(q.resetCredits) + ' lượt đặt lại</span>'
       : '';
 
     return '<div class="usage-acct-card">' +
@@ -2778,16 +2800,16 @@ function renderChatGPTQuotaSection(providerId) {
       '</div>' +
       quotaHTML +
       '<div class="usage-acct-foot">' +
-        '<span>' + fmt(reqs) + ' req' + (errs > 0 ? ' · <span style="color:var(--by-error);">' + errs + ' err</span>' : '') + (avgMs > 0 ? ' · ' + avgMs + 'ms avg' : '') + esc(lastTxt) + '</span>' +
-        '<span>In ' + fmt(tokIn) + ' · Cache ' + fmt(tokCache) + ' · Out ' + fmt(tokOut) + '</span>' +
+        '<span>' + fmt(reqs) + ' yêu cầu' + (errs > 0 ? ' · <span style="color:var(--by-error);">' + errs + ' lỗi</span>' : '') + (avgMs > 0 ? ' · TB ' + avgMs + 'ms' : '') + esc(lastTxt) + '</span>' +
+        '<span>Vào ' + fmt(tokIn) + ' · Cache ' + fmt(tokCache) + ' · Ra ' + fmt(tokOut) + '</span>' +
       '</div>' +
     '</div>';
   }).join('');
 
   return '<div>' +
     '<div class="usage-subhead" style="margin-bottom:8px;">' +
-      '<span>ChatGPT Accounts (' + accounts.length + ') · <span class="mut" style="font-weight:400;">' + esc(pool.strategy || 'fill-first') + ' · ' + esc(fetchedNote) + '</span></span>' +
-      '<button type="button" class="btn btn-sm btn-refresh-quota-inline"' + (state.chatgptUsageLoading ? ' disabled' : '') + '>' + (state.chatgptUsageLoading ? 'Refreshing…' : 'Refresh quota') + '</button>' +
+      '<span>Tài khoản ChatGPT (' + accounts.length + ') · <span class="mut" style="font-weight:400;">' + esc(pool.strategy || 'fill-first') + ' · ' + esc(fetchedNote) + '</span></span>' +
+      '<button type="button" class="btn btn-sm btn-refresh-quota-inline"' + (state.chatgptUsageLoading ? ' disabled' : '') + '>' + (state.chatgptUsageLoading ? 'Đang làm mới…' : 'Làm mới quota') + '</button>' +
     '</div>' +
     '<div class="usage-acct-list">' + cards + '</div>' +
   '</div>';
@@ -2817,13 +2839,13 @@ function renderProviderUsageCards() {
   byProv.forEach((ps) => { if (!seen.has(ps.providerId)) { ordered.push({ id: ps.providerId, cfg: null }); seen.add(ps.providerId); } });
 
   const sumEl = $('#usage-prov-summary');
-  if (sumEl) sumEl.textContent = ordered.length + ' provider' + (ordered.length === 1 ? '' : 's');
+  if (sumEl) sumEl.textContent = ordered.length + ' nhà cung cấp';
 
   const refreshBtn = $('#btn-refresh-quota');
   if (refreshBtn) refreshBtn.classList.toggle('hidden', accounts.length === 0);
 
   if (!ordered.length) {
-    host.innerHTML = '<div class="card"><div class="empty-state">No providers configured yet. Open <strong>Connect</strong> to add one.</div></div>';
+    host.innerHTML = '<div class="card"><div class="empty-state">Chưa cấu hình nhà cung cấp nào. Mở tab <strong>Kết nối</strong> để thêm mới.</div></div>';
     return;
   }
 
@@ -2836,7 +2858,7 @@ function renderProviderUsageCards() {
     const isOAuth = cfg?.auth === 'chatgpt-oauth' || id === 'chatgpt-sub';
     const isOpen = !!state.openUsageProv[id];
     const name = cfg ? (cfg.name || cfg.id) : id;
-    const kind = cfg ? providerKindLabel(cfg) : 'Historical telemetry';
+    const kind = cfg ? providerKindLabel(cfg) : 'Dữ liệu lịch sử';
     const dotCls = !cfg || cfg.enabled === false
       ? ''
       : !h || h.state === 'closed'
@@ -2857,7 +2879,7 @@ function renderProviderUsageCards() {
         const best = Number(bestObj.quotas.session.remainingPct || 0);
         const winTag = fmtWindowShort(bestObj.quotas.session);
         const cls = best <= 15 ? 'b-err' : best <= 40 ? 'b-warn' : 'b-ok';
-        quotaPill = '<span class="badge ' + cls + '" title="Best ' + esc(winTag) + ' quota remaining across connected ChatGPT accounts">' + esc(winTag) + ' ' + Math.round(best) + '%</span>';
+        quotaPill = '<span class="badge ' + cls + '" title="Quota ' + esc(winTag) + ' còn lại cao nhất trong các tài khoản ChatGPT đã kết nối">' + esc(winTag) + ' ' + Math.round(best) + '%</span>';
       }
     }
 
@@ -2885,7 +2907,7 @@ function renderProviderUsageCards() {
     }
 
     const modelsTable = '<div class="table-wrap"><table>' +
-      '<thead><tr><th>Model</th><th class="num">Req / Err</th><th class="num">Cache</th><th class="num">Latency</th><th class="num">Tokens (In / Cache / Out)</th></tr></thead>' +
+      '<thead><tr><th>Mô hình</th><th class="num">Yêu cầu / Lỗi</th><th class="num">Cache</th><th class="num">Độ trễ</th><th class="num">Token (Vào / Cache / Ra)</th></tr></thead>' +
       '<tbody>' +
         (modelRows.map((row) => {
           const m = row.st;
@@ -2896,13 +2918,13 @@ function renderProviderUsageCards() {
             '<td class="num">' + (Number(m.avgLatencyMs) ? Number(m.avgLatencyMs) + 'ms' : '—') + '</td>' +
             '<td class="num">' + fmt(m.inputTokens) + ' / ' + fmt(m.cacheReadTokens) + ' / ' + fmt(m.outputTokens) + '</td>' +
           '</tr>';
-        }).join('') || '<tr><td colspan="5" class="mut" style="text-align:center;padding:12px;">No models recorded for this provider yet.</td></tr>') +
+        }).join('') || '<tr><td colspan="5" class="mut" style="text-align:center;padding:12px;">Chưa ghi nhận mô hình nào cho nhà cung cấp này.</td></tr>') +
       '</tbody></table></div>';
 
     const errRate = ps.requests > 0 ? ((Number(ps.errors || 0) * 100) / Number(ps.requests)).toFixed(1) : '0.0';
     const healthBadge = h
       ? '<span class="badge ' + (h.state === 'closed' ? 'b-ok' : h.state === 'half-open' ? 'b-warn' : 'b-err') + '">' +
-          (h.state === 'closed' ? 'Healthy' : h.state === 'half-open' ? 'Probing' : 'Circuit open') +
+          (h.state === 'closed' ? 'Ổn định' : h.state === 'half-open' ? 'Đang thăm dò' : 'Đã ngắt mạch') +
         '</span>'
       : '';
 
@@ -2917,7 +2939,7 @@ function renderProviderUsageCards() {
         quotaPill +
         '<span class="spacer"></span>' +
         '<span class="usage-prov-metrics">' +
-          '<span><strong>' + fmt(ps.requests) + '</strong> req</span>' +
+          '<span><strong>' + fmt(ps.requests) + '</strong> yc</span>' +
           '<span><strong>' + fmt(totalTok) + '</strong> tok</span>' +
           '<span>' + cachePct.toFixed(0) + '% cache</span>' +
           (Number(ps.avgLatencyMs) > 0 ? '<span>' + Number(ps.avgLatencyMs) + 'ms</span>' : '') +
@@ -2925,19 +2947,19 @@ function renderProviderUsageCards() {
       '</summary>' +
       '<div class="usage-prov-body">' +
         '<div class="usage-mini-grid">' +
-          '<div class="usage-mini"><div class="usage-mini-k">Requests</div><div class="usage-mini-v">' + fmt(ps.requests) + '</div><div class="usage-mini-s">' + Number(ps.errors || 0) + ' err (' + errRate + '%)</div></div>' +
-          '<div class="usage-mini"><div class="usage-mini-k">Tokens</div><div class="usage-mini-v">' + fmt(totalTok) + '</div><div class="usage-mini-s">In ' + fmt(ps.inputTokens) + ' · Out ' + fmt(ps.outputTokens) + '</div></div>' +
-          '<div class="usage-mini"><div class="usage-mini-k">Prompt cache</div><div class="usage-mini-v">' + cachePct.toFixed(1) + '%</div><div class="usage-mini-s">' + fmt(ps.cacheReadTokens) + ' cached</div></div>' +
-          '<div class="usage-mini"><div class="usage-mini-k">Latency / Value</div><div class="usage-mini-v">' + (Number(ps.avgLatencyMs) ? Number(ps.avgLatencyMs) + 'ms' : '—') + '</div><div class="usage-mini-s">~$' + Number(ps.equivUsd || 0).toFixed(2) + (Number(ps.avgTtftMs) ? ' · TTFT ' + Number(ps.avgTtftMs) + 'ms' : '') + '</div></div>' +
+          '<div class="usage-mini"><div class="usage-mini-k">Yêu cầu</div><div class="usage-mini-v">' + fmt(ps.requests) + '</div><div class="usage-mini-s">' + Number(ps.errors || 0) + ' lỗi (' + errRate + '%)</div></div>' +
+          '<div class="usage-mini"><div class="usage-mini-k">Token</div><div class="usage-mini-v">' + fmt(totalTok) + '</div><div class="usage-mini-s">Vào ' + fmt(ps.inputTokens) + ' · Ra ' + fmt(ps.outputTokens) + '</div></div>' +
+          '<div class="usage-mini"><div class="usage-mini-k">Prompt cache</div><div class="usage-mini-v">' + cachePct.toFixed(1) + '%</div><div class="usage-mini-s">' + fmt(ps.cacheReadTokens) + ' từ cache</div></div>' +
+          '<div class="usage-mini"><div class="usage-mini-k">Độ trễ / Giá trị</div><div class="usage-mini-v">' + (Number(ps.avgLatencyMs) ? Number(ps.avgLatencyMs) + 'ms' : '—') + '</div><div class="usage-mini-s">~$' + Number(ps.equivUsd || 0).toFixed(2) + (Number(ps.avgTtftMs) ? ' · TTFT ' + Number(ps.avgTtftMs) + 'ms' : '') + '</div></div>' +
         '</div>' +
         (isOAuth ? renderChatGPTQuotaSection(id) : '') +
         '<div>' +
-          '<div class="usage-subhead" style="margin-bottom:6px;"><span>Models</span>' + healthBadge + '</div>' +
+          '<div class="usage-subhead" style="margin-bottom:6px;"><span>Mô hình</span>' + healthBadge + '</div>' +
           modelsTable +
         '</div>' +
         '<div class="usage-prov-foot">' +
           '<span class="mut mono" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + esc(cfg ? (cfg.baseUrl || '') : '') + (h && h.lastError ? ' · ' + esc(h.lastError) : '') + '</span>' +
-          (cfg ? '<button type="button" class="btn btn-sm usage-probe" data-p="' + esc(id) + '">Probe</button>' : '') +
+          (cfg ? '<button type="button" class="btn btn-sm usage-probe" data-p="' + esc(id) + '">Thăm dò</button>' : '') +
         '</div>' +
       '</div>' +
     '</details>';
@@ -2967,9 +2989,9 @@ function renderUsage() {
   const errs = sum.totalErrors || 0;
   const pctErr = tot > 0 ? ((errs * 100) / tot).toFixed(1) : '0.0';
   $('#k-req').textContent = fmt(tot);
-  $('#k-err').textContent = errs + ' errors (' + pctErr + '%)';
+  $('#k-err').textContent = errs + ' lỗi (' + pctErr + '%)';
   $('#k-cache').textContent = Number(sum.overallCacheHitPct || 0).toFixed(1) + '%';
-  $('#k-ctok').textContent = fmt(sum.totalCacheReadTokens) + ' tokens cached';
+  $('#k-ctok').textContent = fmt(sum.totalCacheReadTokens) + ' token từ cache';
   $('#k-lat').textContent = (sum.avgLatencyMs || 0) + ' ms';
 
   const models = sum.byModel || [];
@@ -2980,7 +3002,7 @@ function renderUsage() {
 
   const sav = sum.savings || {};
   $('#k-save').textContent = '$' + Number(sav.totalEquivUsd || 0).toFixed(2);
-  $('#k-csave').textContent = 'Cache saved $' + Number(sav.cacheSavedUsd || 0).toFixed(2);
+  $('#k-csave').textContent = 'Cache tiết kiệm $' + Number(sav.cacheSavedUsd || 0).toFixed(2);
 
   const ctx = sum.latestContext;
   if (ctx) {
@@ -2992,7 +3014,7 @@ function renderUsage() {
     bar.style.width = Math.max(1.5, pct) + '%';
     bar.className = 'fill' + (ctx.advice === 'compact' ? ' danger' : ctx.advice === 'watch' ? ' warn' : '');
   } else {
-    $('#ctx-mod').textContent = 'Idle';
+    $('#ctx-mod').textContent = 'Nhàn rỗi';
     $('#ctx-mod').className = 'badge b-gray';
     $('#ctx-txt').textContent = '0 / 1.0M (0%)';
     $('#ctx-bar').style.width = '0%';
@@ -3006,7 +3028,7 @@ function renderUsage() {
 function renderChart(buckets) {
   const wrap = $('#chart-wrap');
   if (!buckets.length) {
-    wrap.innerHTML = '<div class="empty-state" style="padding:36px 8px;">No traffic recorded yet. Probe a provider or send a request.</div>';
+    wrap.innerHTML = '<div class="empty-state" style="padding:36px 8px;">Chưa ghi nhận lưu lượng nào. Hãy thăm dò một nhà cung cấp hoặc gửi yêu cầu thử.</div>';
     return;
   }
   const w = 480, h = 148, padL = 28, padR = 8, padT = 10, padB = 22;
@@ -3044,7 +3066,7 @@ function renderChart(buckets) {
   wrap.querySelectorAll('.chart-hit').forEach((g) => {
     g.onmousemove = (e) => {
       const r = wrap.getBoundingClientRect();
-      tip.innerHTML = '<strong>' + esc(g.dataset.key) + '</strong><br/>' + esc(g.dataset.req) + ' reqs · ' + esc(g.dataset.err) + ' errs<br/>Cache: ' + esc(g.dataset.cache) + ' (' + esc(g.dataset.pct) + '%)';
+      tip.innerHTML = '<strong>' + esc(g.dataset.key) + '</strong><br/>' + esc(g.dataset.req) + ' yêu cầu · ' + esc(g.dataset.err) + ' lỗi<br/>Cache: ' + esc(g.dataset.cache) + ' (' + esc(g.dataset.pct) + '%)';
       tip.style.left = Math.min(r.width - 130, Math.max(4, e.clientX - r.left + 10)) + 'px';
       tip.style.top = Math.max(4, e.clientY - r.top - 44) + 'px';
       tip.classList.add('visible');
@@ -3057,7 +3079,7 @@ function renderChart(buckets) {
 function renderProviders() {
   const list = state.config?.providers || [];
   if (!list.length) {
-    $('#providers-list').innerHTML = '<div class="card"><div class="empty-state">No providers configured yet. Add an API provider above or sign in with ChatGPT.</div></div>';
+    $('#providers-list').innerHTML = '<div class="card"><div class="empty-state">Chưa cấu hình nhà cung cấp nào. Hãy thêm nhà cung cấp API phía trên hoặc đăng nhập ChatGPT.</div></div>';
     return;
   }
   const accounts = state.overview?.chatgptAccounts || [];
@@ -3069,57 +3091,59 @@ function renderProviders() {
     const disc = state.discovered[pid];
     const isOAuth = p.auth === 'chatgpt-oauth';
     const accountField = (isOAuth || p.api === 'openai-responses') ? (
-      '<div class="field"><label>ChatGPT account</label>' +
+      '<div class="field"><label>Tài khoản ChatGPT</label>' +
         '<select class="p-account">' +
-          '<option value="" ' + (!p.accountId ? 'selected' : '') + '>Pool (all enabled accounts)</option>' +
+          '<option value="" ' + (!p.accountId ? 'selected' : '') + '>Pool (tất cả tài khoản đang bật)</option>' +
           accounts.map((a) => '<option value="' + esc(a.id) + '" ' + (p.accountId === a.id ? 'selected' : '') + '>' + esc(a.email || a.name || a.id) + '</option>').join('') +
         '</select>' +
       '</div>'
     ) : '';
-    const advSummary = 'Dialect, auth & custom headers' + (hdrEntries.length ? ' (' + hdrEntries.length + ')' : '');
+    const advSummary = 'Giao thức, xác thực & header tuỳ chỉnh' + (hdrEntries.length ? ' (' + hdrEntries.length + ')' : '');
 
     return '<div class="prov-card" data-pi="' + pi + '" data-pid="' + esc(pid) + '">' +
       '<div class="prov-head">' +
         '<div class="prov-title">' +
           '<label class="switch">' +
-            '<input type="checkbox" class="p-en" aria-label="Enable provider ' + esc(p.name || p.id) + '" ' + (p.enabled ? 'checked' : '') + ' />' +
+            '<input type="checkbox" class="p-en" aria-label="Bật nhà cung cấp ' + esc(p.name || p.id) + '" ' + (p.enabled ? 'checked' : '') + ' />' +
             '<span class="switch-track" aria-hidden="true"></span>' +
           '</label>' +
           '<span class="prov-name">' + esc(p.name || p.id) + '</span>' +
           '<span class="mut">' + esc(providerKindLabel(p)) + '</span>' +
-          '<span class="badge b-gray">' + (p.models || []).length + ' model' + ((p.models || []).length === 1 ? '' : 's') + '</span>' +
+          '<span class="badge b-gray">' + (p.models || []).length + ' mô hình</span>' +
         '</div>' +
         '<div class="prov-actions">' +
-          '<button type="button" class="ghost-btn sm p-probe" aria-label="Test provider ' + esc(p.name || p.id) + '">Test</button>' +
-          '<button type="button" class="ghost-btn sm p-test-tools" aria-label="Test tools for ' + esc(p.name || p.id) + '">Test tools</button>' +
-          '<button type="button" class="btn btn-sm p-toggle">' + (settingsOpen ? 'Close' : 'Settings') + '</button>' +
-          '<button type="button" class="ghost-btn sm danger p-del" aria-label="Delete provider ' + esc(p.name || p.id) + '">Delete</button>' +
+          '<button type="button" class="ghost-btn sm p-probe" aria-label="Kiểm tra nhà cung cấp ' + esc(p.name || p.id) + '">Kiểm tra</button>' +
+          '<button type="button" class="ghost-btn sm p-test-tools" aria-label="Kiểm tra gọi tool cho ' + esc(p.name || p.id) + '">Thử tool</button>' +
+          '<button type="button" class="btn btn-sm p-toggle">' + (settingsOpen ? 'Đóng' : 'Cài đặt') + '</button>' +
+          '<button type="button" class="ghost-btn sm danger p-del" aria-label="Xoá nhà cung cấp ' + esc(p.name || p.id) + '">Xoá</button>' +
         '</div>' +
       '</div>' +
       (settingsOpen ? (
         '<div class="prov-body">' +
           '<div class="grid-2">' +
-            '<div class="field"><label>Display name</label><input type="text" class="p-name" value="' + esc(p.name) + '" /></div>' +
-            '<div class="field"><label>Base URL</label><input type="text" class="p-url" value="' + esc(p.baseUrl) + '" /></div>' +
-            '<div class="field span-2"><label>API key (leave masked value to keep)</label><input type="password" class="p-key" value="' + esc(p.apiKey || '') + '" placeholder="' + (isOAuth ? 'Managed by ChatGPT OAuth' : 'Enter API key…') + '" autocomplete="off" /></div>' +
+            '<div class="field"><label>Tên hiển thị</label><input type="text" class="p-name" value="' + esc(p.name || '') + '" placeholder="Nhập tên hiển thị…" /></div>' +
+            '<div class="field"><label>Base URL</label><input type="text" class="p-url" value="' + esc(p.baseUrl || '') + '" placeholder="https://api.example.com/v1" /></div>' +
+            '<div class="field span-2"><label>API key (giữ nguyên giá trị đã che để không đổi)</label><input type="password" class="p-key" value="' + esc(p.apiKey || '') + '" placeholder="' + (isOAuth ? 'Được quản lý qua ChatGPT OAuth' : 'Nhập API key…') + '" autocomplete="off" /></div>' +
           '</div>' +
           '<details class="disclosure p-adv-details"' + (advOpen ? ' open' : '') + '>' +
             '<summary>' + esc(advSummary) + '</summary>' +
             '<div class="disclosure-body">' +
               '<div class="grid-2">' +
-                '<div class="field"><label>Provider ID</label><input type="text" class="p-id" value="' + esc(p.id) + '" /></div>' +
-                '<div class="field"><label>API dialect</label>' +
+                '<div class="field"><label>Provider ID</label><input type="text" class="p-id" value="' + esc(p.id || '') + '" placeholder="vd: my-provider" /></div>' +
+                '<div class="field"><label>Chuẩn API</label>' +
                   '<select class="p-api">' +
+                    '<option value="" ' + (!p.api ? 'selected' : '') + '>-- Chọn chuẩn API --</option>' +
                     '<option value="anthropic-messages" ' + (p.api === 'anthropic-messages' ? 'selected' : '') + '>anthropic-messages (/v1/messages)</option>' +
                     '<option value="openai-compatible" ' + (p.api === 'openai-compatible' ? 'selected' : '') + '>openai-compatible (/v1/chat/completions)</option>' +
                     '<option value="openai-responses" ' + (p.api === 'openai-responses' ? 'selected' : '') + '>openai-responses (/v1/responses)</option>' +
                   '</select>' +
                 '</div>' +
-                '<div class="field"><label>Auth header mode</label>' +
+                '<div class="field"><label>Kiểu header xác thực</label>' +
                   '<select class="p-auth">' +
+                    '<option value="" ' + (!p.auth ? 'selected' : '') + '>-- Chọn kiểu xác thực --</option>' +
                     '<option value="apiKey" ' + (p.auth === 'apiKey' ? 'selected' : '') + '>x-api-key</option>' +
                     '<option value="bearer" ' + (p.auth === 'bearer' ? 'selected' : '') + '>Authorization: Bearer</option>' +
-                    '<option value="none" ' + (p.auth === 'none' ? 'selected' : '') + '>None (local)</option>' +
+                    '<option value="none" ' + (p.auth === 'none' ? 'selected' : '') + '>Không cần (cục bộ)</option>' +
                     '<option value="chatgpt-oauth" ' + (p.auth === 'chatgpt-oauth' ? 'selected' : '') + '>ChatGPT Subscription (OAuth)</option>' +
                   '</select>' +
                 '</div>' +
@@ -3127,15 +3151,15 @@ function renderProviders() {
               '</div>' +
               '<div style="margin-top:10px;">' +
                 '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">' +
-                  '<label class="mut">Custom headers (automatically masked on save)</label>' +
-                  '<button type="button" class="btn btn-sm p-add-hdr">Add header</button>' +
+                  '<label class="mut">Header tuỳ chỉnh (tự động che khi lưu)</label>' +
+                  '<button type="button" class="btn btn-sm p-add-hdr">Thêm header</button>' +
                 '</div>' +
                 '<div class="hdr-list">' +
                   hdrEntries.map(([hk, hv], hi) =>
                     '<div class="hdr-row" data-hi="' + hi + '">' +
-                      '<input type="text" class="h-k" placeholder="Header-Name" value="' + esc(hk) + '" />' +
-                      '<input type="text" class="h-v" placeholder="Value" value="' + esc(hv) + '" />' +
-                      '<button type="button" class="btn btn-sm btn-danger h-del">Remove</button>' +
+                      '<input type="text" class="h-k" placeholder="Tên-Header" value="' + esc(hk) + '" />' +
+                      '<input type="text" class="h-v" placeholder="Giá trị" value="' + esc(hv) + '" />' +
+                      '<button type="button" class="btn btn-sm btn-danger h-del">Gỡ</button>' +
                     '</div>'
                   ).join('') +
                 '</div>' +
@@ -3145,9 +3169,9 @@ function renderProviders() {
         '</div>'
       ) : '') +
       '<div class="quick-add-bar">' +
-        '<input type="text" class="m-quick-id" placeholder="Add model ID (e.g. gpt-5.4, claude-sonnet-4-6)" aria-label="Add model ID to ' + esc(p.name || p.id) + '" />' +
-        '<button type="button" class="btn btn-sm btn-primary m-quick-add">+ Add</button>' +
-        '<button type="button" class="btn btn-sm p-fetch-models">Fetch</button>' +
+        '<input type="text" class="m-quick-id" placeholder="Thêm Model ID (vd: gpt-5.4, claude-sonnet-4-6)" aria-label="Thêm Model ID vào ' + esc(p.name || p.id) + '" />' +
+        '<button type="button" class="btn btn-sm btn-primary m-quick-add">+ Thêm</button>' +
+        '<button type="button" class="btn btn-sm p-fetch-models">Lấy danh sách</button>' +
       '</div>' +
       (disc ? renderModelPicker(p, disc) : '') +
       '<div class="model-rows">' + (p.models || []).map((m, mi) => renderModelRow(p, m, mi)).join('') + '</div>' +
@@ -3163,15 +3187,15 @@ function renderModelPicker(p, disc) {
   const items = (disc.models || []).filter((dm) => !filter || String(dm.id || '').toLowerCase().includes(filter));
   return '<div class="picker-box">' +
     '<div style="display:flex;gap:6px;align-items:center;">' +
-      '<input type="text" class="picker-filter" placeholder="Filter discovered models…" value="' + esc(disc.filter || '') + '" style="flex:1;" />' +
-      '<button type="button" class="btn btn-sm picker-add-all">Add all</button>' +
-      '<button type="button" class="btn btn-sm picker-close">Close</button>' +
+      '<input type="text" class="picker-filter" placeholder="Lọc các mô hình vừa tìm thấy…" value="' + esc(disc.filter || '') + '" style="flex:1;" />' +
+      '<button type="button" class="btn btn-sm picker-add-all">Thêm tất cả</button>' +
+      '<button type="button" class="btn btn-sm picker-close">Đóng</button>' +
     '</div>' +
     '<div class="picker-list">' +
       (items.map((dm) => {
         const added = have.has(dm.id);
         return '<button type="button" class="picker-chip' + (added ? ' added' : '') + '" data-mid="' + esc(dm.id) + '" ' + (added ? 'disabled' : '') + '>' + (added ? '✓ ' : '+ ') + esc(dm.id) + '</button>';
-      }).join('') || '<span class="mut">No matching models.</span>') +
+      }).join('') || '<span class="mut">Không có mô hình nào khớp.</span>') +
     '</div>' +
   '</div>';
 }
@@ -3183,48 +3207,48 @@ function renderModelRow(p, m, mi) {
   const mode = m.thinking?.mode || (m.reasoning ? 'anthropic-adaptive' : 'off');
   const pills =
     '<span class="badge b-gray">' + fmt(m.contextWindow || 0) + '</span>' +
-    (m.reasoning ? '<span class="badge b-gray">reasoning</span>' : '') +
-    ((m.inputs || []).includes('image') ? '<span class="badge b-gray">vision</span>' : '');
+    (m.reasoning ? '<span class="badge b-gray">suy luận</span>' : '') +
+    ((m.inputs || []).includes('image') ? '<span class="badge b-gray">thị giác</span>' : '');
   const testRes = test
-    ? '<span class="m-test-res ' + (test.ok ? 'ok' : 'err') + '" role="status" aria-live="polite" title="' + esc(test.err || '') + '">' + (test.ok ? '✓ ' + (Number(test.ms) || 0) + 'ms' : '✕ failed') + '</span>'
+    ? '<span class="m-test-res ' + (test.ok ? 'ok' : 'err') + '" role="status" aria-live="polite" title="' + esc(test.err || '') + '">' + (test.ok ? '✓ ' + (Number(test.ms) || 0) + 'ms' : '✕ lỗi') + '</span>'
     : '';
   return '<div class="model-item" data-mi="' + mi + '" data-mkey="' + esc(key) + '">' +
     '<div class="model-row">' +
       '<label class="switch">' +
-        '<input type="checkbox" class="m-en" aria-label="Enable model ' + esc(m.id) + '" ' + (m.enabled ? 'checked' : '') + ' />' +
+        '<input type="checkbox" class="m-en" aria-label="Bật mô hình ' + esc(m.id) + '" ' + (m.enabled ? 'checked' : '') + ' />' +
         '<span class="switch-track" aria-hidden="true"></span>' +
       '</label>' +
       '<span class="m-label" title="' + esc(m.name || m.id) + '">' + esc(m.id) + '</span>' +
       pills + testRes +
       '<span class="spacer"></span>' +
-      '<button type="button" class="ghost-btn sm m-test" aria-label="Test model ' + esc(m.id) + '">Test</button>' +
-      '<button type="button" class="ghost-btn sm danger m-del" aria-label="Remove model ' + esc(m.id) + '" title="Remove model">×</button>' +
+      '<button type="button" class="ghost-btn sm m-test" aria-label="Kiểm tra mô hình ' + esc(m.id) + '">Kiểm tra</button>' +
+      '<button type="button" class="ghost-btn sm danger m-del" aria-label="Gỡ mô hình ' + esc(m.id) + '" title="Gỡ mô hình">×</button>' +
     '</div>' +
     '<details class="disclosure model-adv-details" data-mi="' + mi + '" data-mkey="' + esc(key) + '"' + (advOpen ? ' open' : '') + '>' +
-      '<summary>Model parameters</summary>' +
+      '<summary>Tham số mô hình</summary>' +
       '<div class="model-adv" data-mi="' + mi + '" data-mkey="' + esc(key) + '">' +
         '<div class="grid-2">' +
-          '<div class="field"><label>Upstream model ID</label><input type="text" class="m-id" value="' + esc(m.id) + '" /></div>' +
-          '<div class="field"><label>Alias</label><input type="text" class="m-alias" value="' + esc(m.alias || '') + '" /></div>' +
-          '<div class="field"><label>Display name</label><input type="text" class="m-name" value="' + esc(m.name || '') + '" /></div>' +
-          '<div class="field"><label>Context window</label><input type="number" class="m-ctx" value="' + (Number(m.contextWindow) || 200000) + '" /></div>' +
-          '<div class="field"><label>Max output tokens</label><input type="number" class="m-max" value="' + (Number(m.maxTokens) || 32768) + '" /></div>' +
-          '<div class="field"><label>Thinking mode</label>' +
+          '<div class="field"><label>Model ID nguồn (upstream)</label><input type="text" class="m-id" value="' + esc(m.id) + '" /></div>' +
+          '<div class="field"><label>Bí danh (alias)</label><input type="text" class="m-alias" value="' + esc(m.alias || '') + '" /></div>' +
+          '<div class="field"><label>Tên hiển thị</label><input type="text" class="m-name" value="' + esc(m.name || '') + '" /></div>' +
+          '<div class="field"><label>Cửa sổ ngữ cảnh</label><input type="number" class="m-ctx" value="' + (Number(m.contextWindow) || 200000) + '" /></div>' +
+          '<div class="field"><label>Token đầu ra tối đa</label><input type="number" class="m-max" value="' + (Number(m.maxTokens) || 32768) + '" /></div>' +
+          '<div class="field"><label>Chế độ suy luận (thinking)</label>' +
             '<select class="m-think-mode">' +
               '<option value="anthropic-adaptive" ' + (mode === 'anthropic-adaptive' ? 'selected' : '') + '>anthropic-adaptive</option>' +
               '<option value="enabled" ' + (mode === 'enabled' ? 'selected' : '') + '>enabled (budgetTokens)</option>' +
               '<option value="off" ' + (mode === 'off' ? 'selected' : '') + '>off</option>' +
             '</select>' +
           '</div>' +
-          '<div class="field"><label>Default effort</label><input type="text" class="m-effort" value="' + esc(m.thinking?.defaultLevel || 'high') + '" /></div>' +
-          '<div class="field"><label>Budget tokens (if enabled)</label><input type="number" class="m-budget" value="' + (Number(m.thinking?.budgetTokens) || 0) + '" /></div>' +
+          '<div class="field"><label>Mức effort mặc định</label><input type="text" class="m-effort" value="' + esc(m.thinking?.defaultLevel || 'high') + '" /></div>' +
+          '<div class="field"><label>Budget tokens (nếu bật)</label><input type="number" class="m-budget" value="' + (Number(m.thinking?.budgetTokens) || 0) + '" /></div>' +
         '</div>' +
-        '<div class="field" style="margin-top:8px;"><label>Supported efforts (comma-separated)</label><input type="text" class="m-efforts" value="' + esc((m.thinking?.efforts || []).join(', ')) + '" /></div>' +
+        '<div class="field" style="margin-top:8px;"><label>Các mức effort hỗ trợ (cách nhau bằng dấu phẩy)</label><input type="text" class="m-efforts" value="' + esc((m.thinking?.efforts || []).join(', ')) + '" /></div>' +
         '<div class="pills">' +
-          '<label class="pill-chk"><input type="checkbox" class="m-in-text" ' + ((m.inputs || ['text']).includes('text') ? 'checked' : '') + ' /> Text</label>' +
-          '<label class="pill-chk"><input type="checkbox" class="m-in-img" ' + ((m.inputs || []).includes('image') ? 'checked' : '') + ' /> Image</label>' +
+          '<label class="pill-chk"><input type="checkbox" class="m-in-text" ' + ((m.inputs || ['text']).includes('text') ? 'checked' : '') + ' /> Văn bản</label>' +
+          '<label class="pill-chk"><input type="checkbox" class="m-in-img" ' + ((m.inputs || []).includes('image') ? 'checked' : '') + ' /> Hình ảnh</label>' +
           '<label class="pill-chk"><input type="checkbox" class="m-in-vid" ' + ((m.inputs || []).includes('video') ? 'checked' : '') + ' /> Video</label>' +
-          '<label class="pill-chk"><input type="checkbox" class="m-tools" ' + (m.supportsTools !== false ? 'checked' : '') + ' /> Tools</label>' +
+          '<label class="pill-chk"><input type="checkbox" class="m-tools" ' + (m.supportsTools !== false ? 'checked' : '') + ' /> Công cụ (Tools)</label>' +
           '<label class="pill-chk"><input type="checkbox" class="m-role-orch" ' + (!m.roles?.length || m.roles.includes('orchestrator') ? 'checked' : '') + ' /> Orchestrator</label>' +
           '<label class="pill-chk"><input type="checkbox" class="m-role-exec" ' + (!m.roles?.length || m.roles.includes('executor') ? 'checked' : '') + ' /> Executor</label>' +
         '</div>' +
@@ -3387,10 +3411,10 @@ function bindProviderEvents() {
           });
           state.modelTest[key] = { ok: !!res.ok, ms: res.latencyMs || 0, err: res.error || '' };
           if (res.ok) toast(p.id + '/' + m.id + ' OK (' + (res.latencyMs || 0) + 'ms)');
-          else toast(m.id + ' failed: ' + (res.error || 'unknown error'), 'err');
+          else toast(m.id + ' thất bại: ' + (res.error || 'lỗi không xác định'), 'err');
         } catch (err) {
           state.modelTest[key] = { ok: false, ms: 0, err: err.message };
-          toast('Test error: ' + err.message, 'err');
+          toast('Lỗi kiểm tra: ' + err.message, 'err');
         }
         renderProviders();
         renderModelCatalog();
@@ -3398,7 +3422,7 @@ function bindProviderEvents() {
       item.querySelector('.m-del').onclick = async () => {
         const p = getP();
         const m = p && p.models[mi];
-        if (m && !(await confirmDialog({ title: 'Remove model', message: 'Remove model “' + m.id + '” from ' + (p.name || p.id) + '? This draft will take effect after Save & Apply.', confirmLabel: 'Remove', danger: true }))) return;
+        if (m && !(await confirmDialog({ title: 'Gỡ mô hình', message: 'Gỡ mô hình “' + m.id + '” khỏi ' + (p.name || p.id) + '? Bản nháp này sẽ có hiệu lực sau khi bấm Lưu & Áp dụng.', confirmLabel: 'Gỡ', danger: true }))) return;
         if (m) {
           delete state.openModel[p.id + '::' + m.id];
           delete state.modelTest[p.id + '::' + m.id];
@@ -3431,7 +3455,7 @@ function bindProviderEvents() {
     };
     card.querySelector('.p-del').onclick = async () => {
       const p = getP();
-      if (!(await confirmDialog({ title: 'Delete provider', message: 'Delete provider “' + (p.name || p.id) + '” and its ' + (p.models || []).length + ' model(s)? This draft will take effect after Save & Apply.', confirmLabel: 'Delete', danger: true }))) return;
+      if (!(await confirmDialog({ title: 'Xoá nhà cung cấp', message: 'Xoá nhà cung cấp “' + (p.name || p.id) + '” cùng ' + (p.models || []).length + ' mô hình của nó? Bản nháp này sẽ có hiệu lực sau khi bấm Lưu & Áp dụng.', confirmLabel: 'Xoá', danger: true }))) return;
       delete state.openSettings[p.id];
       delete state.openProvAdvanced[p.id];
       delete state.discovered[p.id];
@@ -3445,9 +3469,9 @@ function bindProviderEvents() {
     const quickAdd = () => {
       const p = getP();
       const id = quickInput.value.trim();
-      if (!id) { toast('Enter a model ID first.', 'err'); return; }
+      if (!id) { toast('Vui lòng nhập Model ID trước.', 'err'); return; }
       p.models = p.models || [];
-      if (p.models.some((m) => m.id === id)) { toast('Model ' + id + ' already exists.', 'err'); return; }
+      if (p.models.some((m) => m.id === id)) { toast('Mô hình ' + id + ' đã tồn tại.', 'err'); return; }
       const isReasoning = p.api === 'anthropic-messages' || p.api === 'openai-responses';
       p.models.push({
         id, alias: uniqueAlias(id), name: id, enabled: true,
@@ -3459,7 +3483,7 @@ function bindProviderEvents() {
       markDirty(true);
       renderProviders();
       renderRoutingForm();
-      toast('Added ' + id + '. Click Save & Apply to sync.');
+      toast('Đã thêm ' + id + '. Bấm Lưu & Áp dụng để đồng bộ.');
     };
     card.querySelector('.m-quick-add').onclick = quickAdd;
     quickInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); quickAdd(); } });
@@ -3503,7 +3527,7 @@ function bindProviderEvents() {
         listEl.innerHTML = items.map((dm) => {
           const added = have.has(dm.id);
           return '<button type="button" class="picker-chip' + (added ? ' added' : '') + '" data-mid="' + esc(dm.id) + '" ' + (added ? 'disabled' : '') + '>' + (added ? '✓ ' : '+ ') + esc(dm.id) + '</button>';
-        }).join('') || '<span class="mut">No matching models.</span>';
+        }).join('') || '<span class="mut">Không có mô hình nào khớp.</span>';
         bindPickerChips();
       });
       bindPickerChips();
@@ -3513,7 +3537,7 @@ function bindProviderEvents() {
         markDirty(true);
         renderProviders();
         renderRoutingForm();
-        toast(n ? 'Added ' + n + ' model(s). Click Save & Apply.' : 'All discovered models already added.');
+        toast(n ? 'Đã thêm ' + n + ' mô hình. Bấm Lưu & Áp dụng.' : 'Tất cả mô hình tìm thấy đều đã được thêm.');
       };
       picker.querySelector('.picker-close').onclick = () => {
         delete state.discovered[getP().id];
@@ -3555,7 +3579,7 @@ function modelOptions() {
 function fillSelect(sel, val) {
   const opts = modelOptions();
   const hasVal = !val || opts.some((o) => o.ref === val);
-  sel.innerHTML = '<option value="">Unset</option>' +
+  sel.innerHTML = '<option value="">Chưa thiết lập</option>' +
     opts.map((o) => '<option value="' + esc(o.ref) + '" ' + (o.ref === val ? 'selected' : '') + '>' + esc(o.label) + '</option>').join('') +
     (hasVal ? '' : '<option value="' + esc(val) + '" selected>' + esc(val) + '</option>');
 }
@@ -3679,7 +3703,7 @@ async function saveProxies(mutate, okMsg) {
     if (okMsg) toast(okMsg);
     return true;
   } catch (err) {
-    toast('Proxy update failed: ' + err.message, 'err');
+    toast('Cập nhật proxy thất bại: ' + err.message, 'err');
     return false;
   }
 }
@@ -3692,10 +3716,10 @@ async function testProxy(id) {
   try {
     const out = await api('/api/proxy/test', 'POST', { id, url: p.url });
     state.proxyTest[id] = { alive: !!out.alive, latencyMs: out.latencyMs || 0, error: out.error || '' };
-    toast(out.alive ? ('Proxy live · ' + (out.latencyMs || 0) + 'ms') : ('Proxy dead: ' + (out.error || 'unreachable')), out.alive ? 'ok' : 'err');
+    toast(out.alive ? ('Proxy hoạt động · ' + (out.latencyMs || 0) + 'ms') : ('Proxy chết: ' + (out.error || 'không thể kết nối')), out.alive ? 'ok' : 'err');
   } catch (err) {
     state.proxyTest[id] = { alive: false, latencyMs: 0, error: err.message };
-    toast('Proxy test failed: ' + err.message, 'err');
+    toast('Kiểm tra proxy thất bại: ' + err.message, 'err');
   } finally {
     state.proxyBusy = '';
     renderProxy();
@@ -3710,9 +3734,9 @@ async function testAllProxies() {
     (out.results || []).forEach((r) => {
       state.proxyTest[r.id] = { alive: !!r.alive, latencyMs: r.latencyMs || 0, error: r.error || '' };
     });
-    toast((out.alive || 0) + ' / ' + (out.total || 0) + ' proxies live', (out.alive || 0) > 0 ? 'ok' : 'err');
+    toast((out.alive || 0) + ' / ' + (out.total || 0) + ' proxy hoạt động', (out.alive || 0) > 0 ? 'ok' : 'err');
   } catch (err) {
-    toast('Proxy test failed: ' + err.message, 'err');
+    toast('Kiểm tra proxy thất bại: ' + err.message, 'err');
   } finally {
     state.proxyBusy = '';
     renderProxy();
@@ -3731,15 +3755,15 @@ function renderProxy(errorMsg) {
   if (toggle && document.activeElement !== toggle) toggle.checked = on;
 
   if (errorMsg) {
-    host.innerHTML = '<div class="px-empty">Could not load proxies: ' + esc(errorMsg) + '</div>';
+    host.innerHTML = '<div class="px-empty">Không thể tải danh sách proxy: ' + esc(errorMsg) + '</div>';
     return;
   }
   if (!state.proxyLoaded) {
-    host.innerHTML = '<div class="px-empty">Loading proxies…</div>';
+    host.innerHTML = '<div class="px-empty">Đang tải danh sách proxy…</div>';
     return;
   }
   if (!list.length) {
-    host.innerHTML = '<div class="px-empty">No proxy yet. Paste one above — a bare <code>host:port</code>, an HTTP(S) proxy, or a SOCKS5 proxy with credentials.</div>';
+    host.innerHTML = '<div class="px-empty">Chưa có proxy nào. Hãy dán vào ô trên — dạng <code>host:port</code>, proxy HTTP(S) hoặc SOCKS5 kèm tài khoản.</div>';
     return;
   }
 
@@ -3749,26 +3773,26 @@ function renderProxy(errorMsg) {
     const h = proxyHealthOf(p);
     const dotCls = h.alive ? 'ok' : (h.error || h.lastError) ? 'err' : 'warn';
     const healthBadge = h.alive
-      ? '<span class="badge b-ok" title="Last probe succeeded">live' + (h.latencyMs ? ' · ' + h.latencyMs + 'ms' : '') + '</span>'
+      ? '<span class="badge b-ok" title="Lần kiểm tra gần nhất thành công">live' + (h.latencyMs ? ' · ' + h.latencyMs + 'ms' : '') + '</span>'
       : (h.error || h.lastError)
-        ? '<span class="badge b-err" title="' + esc(h.error || h.lastError) + '">dead</span>'
-        : '<span class="badge" title="Not tested yet">untested</span>';
-    const offBadge = !on ? '<span class="badge b-warn">proxy off</span>' : '';
+        ? '<span class="badge b-err" title="' + esc(h.error || h.lastError) + '">die</span>'
+        : '<span class="badge" title="Chưa kiểm tra">chưa thử</span>';
+    const offBadge = !on ? '<span class="badge b-warn">proxy tắt</span>' : '';
     const noteText = (p.notes || '').replace(/^auto-disabled:?\s*/i, '');
-    const noteBadge = noteText ? '<span class="badge b-warn" title="' + esc(noteText) + '">auto-off</span>' : '';
+    const noteBadge = noteText ? '<span class="badge b-warn" title="' + esc(noteText) + '">tự tắt</span>' : '';
 
     const editRow = editing
       ? '<div class="px-edit">' +
-          '<input type="text" class="px-label px-e-label" value="' + esc(p.label || '') + '" placeholder="Label" aria-label="Proxy label" />' +
-          '<input type="text" class="px-e-url" value="' + esc(p.url) + '" placeholder="host:port or scheme://user:pass@host:port" aria-label="Proxy URL" style="font-family:var(--by-mono);" />' +
-          '<button type="button" class="btn btn-primary btn-sm px-save">Save</button>' +
-          '<button type="button" class="ghost-btn sm px-cancel">Cancel</button>' +
+          '<input type="text" class="px-label px-e-label" value="' + esc(p.label || '') + '" placeholder="Nhãn" aria-label="Nhãn proxy" />' +
+          '<input type="text" class="px-e-url" value="' + esc(p.url) + '" placeholder="host:port hoặc scheme://user:pass@host:port" aria-label="URL proxy" style="font-family:var(--by-mono);" />' +
+          '<button type="button" class="btn btn-primary btn-sm px-save">Lưu</button>' +
+          '<button type="button" class="ghost-btn sm px-cancel">Huỷ</button>' +
         '</div>'
       : '';
 
     return '<div class="px-row' + (p.enabled ? '' : ' is-off') + '" data-pid="' + esc(p.id) + '">' +
-      '<label class="switch" title="Include in rotation">' +
-        '<input type="checkbox" class="px-en" ' + (p.enabled ? 'checked' : '') + (busy ? ' disabled' : '') + ' aria-label="Enable proxy ' + esc(p.label || p.id) + '" />' +
+      '<label class="switch" title="Đưa vào danh sách xoay vòng">' +
+        '<input type="checkbox" class="px-en" ' + (p.enabled ? 'checked' : '') + (busy ? ' disabled' : '') + ' aria-label="Bật proxy ' + esc(p.label || p.id) + '" />' +
         '<span class="switch-track" aria-hidden="true"></span>' +
       '</label>' +
       '<div class="px-id">' +
@@ -3781,9 +3805,9 @@ function renderProxy(errorMsg) {
         '</div>' +
       '</div>' +
       '<div class="px-actions">' +
-        '<button type="button" class="ghost-btn sm px-test" ' + (busy ? 'disabled' : '') + '>' + (busy ? 'Testing…' : 'Test') + '</button>' +
-        '<button type="button" class="ghost-btn sm px-edit-btn">' + (editing ? 'Close' : 'Edit') + '</button>' +
-        '<button type="button" class="ghost-btn sm danger px-del">Delete</button>' +
+        '<button type="button" class="ghost-btn sm px-test" ' + (busy ? 'disabled' : '') + '>' + (busy ? 'Đang thử…' : 'Kiểm tra') + '</button>' +
+        '<button type="button" class="ghost-btn sm px-edit-btn">' + (editing ? 'Đóng' : 'Sửa') + '</button>' +
+        '<button type="button" class="ghost-btn sm danger px-del">Xoá</button>' +
       '</div>' +
       editRow +
     '</div>';
@@ -3812,11 +3836,11 @@ function renderProxy(errorMsg) {
     if (saveBtn) saveBtn.onclick = async () => {
       const label = row.querySelector('.px-e-label')?.value.trim() || '';
       const url = row.querySelector('.px-e-url')?.value.trim() || '';
-      if (!url) { toast('Proxy URL is required.', 'err'); return; }
+      if (!url) { toast('Vui lòng nhập URL proxy.', 'err'); return; }
       const ok = await saveProxies((d) => {
         const t = d.proxies.find((x) => x.id === id);
         if (t) { t.label = label; t.url = url; t.notes = ''; }
-      }, 'Proxy saved.');
+      }, 'Đã lưu proxy.');
       if (ok) { state.proxyEditing = ''; delete state.proxyTest[id]; renderProxy(); }
     };
     const cancelBtn = row.querySelector('.px-cancel');
@@ -3825,13 +3849,13 @@ function renderProxy(errorMsg) {
     if (delBtn) delBtn.onclick = async () => {
       const p = (state.proxy.proxies || []).find((x) => x.id === id);
       const ok = await confirmDialog({
-        title: 'Delete proxy',
-        message: 'Remove "' + ((p && (p.label || p.host)) || id) + '" from the proxy list? Requests will stop rotating through it.',
-        confirmLabel: 'Delete',
+        title: 'Xoá proxy',
+        message: 'Gỡ "' + ((p && (p.label || p.host)) || id) + '" khỏi danh sách proxy? Các yêu cầu sẽ không còn xoay vòng qua proxy này.',
+        confirmLabel: 'Xoá',
         danger: true,
       });
       if (!ok) return;
-      await saveProxies((d) => { d.proxies = d.proxies.filter((x) => x.id !== id); }, 'Proxy deleted.');
+      await saveProxies((d) => { d.proxies = d.proxies.filter((x) => x.id !== id); }, 'Đã xoá proxy.');
       delete state.proxyTest[id];
       if (state.proxyEditing === id) state.proxyEditing = '';
       renderProxy();
@@ -3859,18 +3883,18 @@ function renderActivity() {
         '<div style="min-width:0;"><code>' + esc(r.requestedModel) + '</code> › <strong>' + esc(r.modelRef) + '</strong></div>' +
         '<div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap;">' +
           '<span class="badge ' + rc + '">' + esc(r.routeReason) + '</span>' +
-          (r.accountId ? '<span class="badge b-gray" title="ChatGPT account">' + esc(String(r.accountId).replace(/^chatgpt-codex-/, 'acct:')) + '</span>' : '') +
+          (r.accountId ? '<span class="badge b-gray" title="Tài khoản ChatGPT">' + esc(String(r.accountId).replace(/^chatgpt-codex-/, 'acct:')) + '</span>' : '') +
           (r.effort ? '<span class="badge b-gray">' + esc(r.effort) + '</span>' : '') +
           '<span class="badge ' + sc + '">' + statusNum + '</span>' +
         '</div>' +
       '</div>' +
       '<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;" class="mut mono">' +
         '<span>' + esc(t) + (r.stream ? ' · SSE' : '') + ' · ' + (Number(r.latencyMs) || 0) + 'ms' + (r.ttftMs ? ' (TTFT ' + (Number(r.ttftMs) || 0) + 'ms)' : '') + '</span>' +
-        '<span>In ' + fmt(r.inputTokens) + ' · Cache ' + fmt(r.cacheReadTokens) + ' · Out ' + fmt(r.outputTokens) + '</span>' +
+        '<span>Vào ' + fmt(r.inputTokens) + ' · Cache ' + fmt(r.cacheReadTokens) + ' · Ra ' + fmt(r.outputTokens) + '</span>' +
       '</div>' +
       (r.error ? '<div class="mut" style="color:var(--by-error);">' + esc(r.error) + '</div>' : '') +
     '</div>';
-  }).join('') || '<div class="empty-state">No matching requests yet.</div>';
+  }).join('') || '<div class="empty-state">Chưa có yêu cầu nào khớp bộ lọc.</div>';
 }
 
 /* ---------- Integration (Antigravity Sync) ---------- */
@@ -3881,19 +3905,19 @@ function renderIntegration() {
   const ide = agy.ide || {};
   const syncedLen = (agy.syncedKeys || []).length;
   const pendingLen = (agy.pendingKeys || []).length;
-  const dBadge = dh.installed ? '<span class="badge b-ok">Desktop hook active</span>' : '<span class="badge b-warn">Desktop hook inactive</span>';
+  const dBadge = dh.installed ? '<span class="badge b-ok">Desktop hook đang bật</span>' : '<span class="badge b-warn">Desktop hook chưa bật</span>';
   const cBadge = pendingLen === 0 && syncedLen > 0
-    ? '<span class="badge b-ok">CLI: ' + syncedLen + ' synced</span>'
-    : '<span class="badge b-warn">CLI: ' + pendingLen + ' pending</span>';
+    ? '<span class="badge b-ok">CLI: đã đồng bộ ' + syncedLen + '</span>'
+    : '<span class="badge b-warn">CLI: chờ đồng bộ ' + pendingLen + '</span>';
   const iBadge = !ide.installed
-    ? '<span class="badge b-gray">IDE not detected</span>'
-    : ide.inSync ? '<span class="badge b-ok">IDE synced</span>' : '<span class="badge b-warn">IDE pending</span>';
+    ? '<span class="badge b-gray">Chưa phát hiện IDE</span>'
+    : ide.inSync ? '<span class="badge b-ok">IDE đã đồng bộ</span>' : '<span class="badge b-warn">IDE chờ đồng bộ</span>';
   $('#sync-status-box').innerHTML =
     '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">' + dBadge + cBadge + iBadge + '</div>' +
     '<div class="mut">Hook: <code>' + esc(dh.rcFile || dh.envFile || '—') + '</code></div>' +
-    '<div class="mut">Settings: <code>' + esc(agy.settingsPath || '—') + '</code>' + (agy.backupExists ? ' · .moonagy.bak present' : '') + '</div>' +
-    (ide.installed ? '<div class="mut">IDE: <code>' + esc(ide.settingsPath || '—') + '</code>' + (ide.backupExists ? ' · .moonagy.bak present' : '') + (ide.note ? ' · ' + esc(ide.note) : '') + '</div>' : '') +
-    '<div class="mut" style="margin-top:6px;">Native Google, Claude, and GPT models stay untouched; only MoonAGY entries are appended. If newly synced models do not appear, restart Antigravity.</div>';
+    '<div class="mut">Cài đặt: <code>' + esc(agy.settingsPath || '—') + '</code>' + (agy.backupExists ? ' · đã có bản sao lưu .agymodel.bak' : '') + '</div>' +
+    (ide.installed ? '<div class="mut">IDE: <code>' + esc(ide.settingsPath || '—') + '</code>' + (ide.backupExists ? ' · đã có bản sao lưu .agymodel.bak' : '') + (ide.note ? ' · ' + esc(ide.note) : '') + '</div>' : '') +
+    '<div class="mut" style="margin-top:6px;">Các mô hình Google, Claude và GPT gốc được giữ nguyên; chỉ bổ sung mục của AgyModel. Nếu mô hình mới đồng bộ chưa hiển thị, hãy khởi động lại Antigravity.</div>';
   $('#agy-snippet').textContent = JSON.stringify({ modelProvider: 'gemini', customModelsConfig: { customModels: agy.snippet || [] } }, null, 2);
 }
 
@@ -3901,6 +3925,12 @@ function renderIntegration() {
 async function saveConfig() {
   if (!state.config || state.savingConfig) return false;
   collectRoutingAndSync();
+  for (const p of state.config.providers || []) {
+    const label = p.name || p.id || 'chưa đặt tên';
+    if (!p.baseUrl) { toast('Vui lòng nhập Base URL cho nhà cung cấp “' + label + '”.', 'err'); return false; }
+    if (!p.api) { toast('Vui lòng chọn Chuẩn API cho nhà cung cấp “' + label + '”.', 'err'); return false; }
+    if (!p.auth) { toast('Vui lòng chọn Kiểu header xác thực cho nhà cung cấp “' + label + '”.', 'err'); return false; }
+  }
   const btn = $('#btn-save');
   const pendingBtn = $('#btn-pending-apply');
   state.savingConfig = true;
@@ -3917,22 +3947,22 @@ async function saveConfig() {
 
     const changed = extractSettingsChanged(res);
     if (res.syncError) {
-      toast('Saved config. Antigravity sync note: ' + res.syncError, 'err');
+      toast('Đã lưu cấu hình. Lưu ý đồng bộ Antigravity: ' + res.syncError, 'err');
     } else if (res.synced) {
       if (changed) {
-        showRestartHint('Antigravity settings updated. If new or changed models do not appear in the model picker, restart Antigravity (IDE or Desktop App).');
-        toast('Saved & applied. Restart Antigravity if models do not appear.');
+        showRestartHint('Đã cập nhật cài đặt Antigravity. Nếu mô hình mới hoặc vừa thay đổi chưa hiện trong bộ chọn mô hình, hãy khởi động lại Antigravity (IDE hoặc Desktop App).');
+        toast('Đã lưu & áp dụng. Hãy khởi động lại Antigravity nếu chưa thấy mô hình.');
       } else {
-        toast('Saved & applied.');
+        toast('Đã lưu & áp dụng.');
       }
     } else {
-      toast('Saved configuration.');
+      toast('Đã lưu cấu hình.');
     }
     await loadAll(false);
     return true;
   } catch (err) {
     state.savingConfig = false;
-    toast('Save failed: ' + err.message, 'err');
+    toast('Lưu thất bại: ' + err.message, 'err');
     return false;
   } finally {
     state.savingConfig = false;
@@ -3954,14 +3984,14 @@ async function applyAntigravitySync(triggerBtn) {
       state.overview = { ...(state.overview || {}), antigravity: res.antigravity };
     }
     if (extractSettingsChanged(res)) {
-      showRestartHint('Antigravity settings updated. If new or changed models do not appear in the model picker, restart Antigravity (IDE or Desktop App).');
-      toast('Applied Antigravity integration. Restart Antigravity if models do not appear.');
+      showRestartHint('Đã cập nhật cài đặt Antigravity. Nếu mô hình mới hoặc vừa thay đổi chưa hiện trong bộ chọn mô hình, hãy khởi động lại Antigravity (IDE hoặc Desktop App).');
+      toast('Đã áp dụng tích hợp Antigravity. Hãy khởi động lại Antigravity nếu chưa thấy mô hình.');
     } else {
-      toast('Antigravity integration applied.');
+      toast('Đã áp dụng tích hợp Antigravity.');
     }
     await loadAll(true);
   } catch (err) {
-    toast('Apply failed: ' + err.message, 'err');
+    toast('Áp dụng thất bại: ' + err.message, 'err');
   } finally {
     if (triggerBtn) triggerBtn.disabled = false;
   }
@@ -3995,13 +4025,13 @@ async function runProbe(providerOrId, modelId, btn) {
       };
     }
     if (res.ok) toast(res.providerId + '/' + res.modelId + ' OK (' + res.latencyMs + 'ms)');
-    else toast(res.providerId + ' failed: ' + res.error, 'err');
+    else toast(res.providerId + ' thất bại: ' + res.error, 'err');
     await loadAll(true);
   } catch (err) {
     if (payload.providerId && payload.modelId) {
       state.modelTest[payload.providerId + '::' + payload.modelId] = { ok: false, ms: 0, err: err.message };
     }
-    toast('Probe error: ' + err.message, 'err');
+    toast('Lỗi thăm dò: ' + err.message, 'err');
   } finally {
     btn.disabled = false;
     btn.textContent = old;
@@ -4036,10 +4066,10 @@ async function runToolTest(providerOrId, modelId, btn) {
   btn.textContent = '…';
   try {
     const res = await api('/api/test-tools', 'POST', payload);
-    if (res.ok) toast(res.providerId + '/' + res.modelId + ' tools OK (' + res.latencyMs + 'ms)');
-    else toast('Tool test failed: ' + res.error, 'err');
+    if (res.ok) toast(res.providerId + '/' + res.modelId + ' gọi tool OK (' + res.latencyMs + 'ms)');
+    else toast('Kiểm tra gọi tool thất bại: ' + res.error, 'err');
   } catch (err) {
-    toast('Tool test error: ' + err.message, 'err');
+    toast('Lỗi kiểm tra gọi tool: ' + err.message, 'err');
   } finally {
     btn.disabled = false;
     btn.textContent = old;
@@ -4063,7 +4093,7 @@ function renderChatGPTAccounts() {
 
   const readyEl = $('#chatgpt-pool-ready');
   if (readyEl) {
-    readyEl.textContent = ready + '/' + list.length + ' ready';
+    readyEl.textContent = ready + '/' + list.length + ' sẵn sàng';
     readyEl.className = 'badge ' + (list.length === 0 ? 'b-gray' : ready > 0 ? 'b-ok' : 'b-warn');
   }
   const stratEl = $('#chatgpt-pool-strategy');
@@ -4076,31 +4106,31 @@ function renderChatGPTAccounts() {
   if (resetBtn) resetBtn.classList.toggle('hidden', !list.some((a) => a.cooldownUntil > now));
 
   if (!list.length) {
-    el.innerHTML = 'No ChatGPT account yet. Click <strong>+ Add account</strong> (Codex OAuth works on Free plans) or <strong>Import ~/.codex</strong>.';
+    el.innerHTML = 'Chưa có tài khoản ChatGPT nào. Bấm <strong>+ Thêm tài khoản</strong> (Codex OAuth dùng được cả gói Free) hoặc <strong>Nhập ~/.codex</strong>.';
     return;
   }
   el.innerHTML = list.map((a, i) => {
     const cooling = a.cooldownUntil > now;
     let statusBadge;
-    if (a.disabled) statusBadge = '<span class="badge b-gray">Disabled</span>';
-    else if (a.status === 'reauth_required') statusBadge = '<span class="badge b-err">Re-auth needed</span>';
-    else if (cooling) statusBadge = '<span class="badge b-warn" data-cooldown-until="' + (Number(a.cooldownUntil) || 0) + '" title="' + esc(a.cooldownReason || 'rate limited') + '">Cooldown ' + fmtCooldown(a.cooldownUntil - now) + '</span>';
-    else statusBadge = '<span class="badge b-ok">Ready</span>';
+    if (a.disabled) statusBadge = '<span class="badge b-gray">Đang tắt</span>';
+    else if (a.status === 'reauth_required') statusBadge = '<span class="badge b-err">Cần đăng nhập lại</span>';
+    else if (cooling) statusBadge = '<span class="badge b-warn" data-cooldown-until="' + (Number(a.cooldownUntil) || 0) + '" title="' + esc(a.cooldownReason || 'đạt giới hạn tần suất') + '">Cooldown ' + fmtCooldown(a.cooldownUntil - now) + '</span>';
+    else statusBadge = '<span class="badge b-ok">Sẵn sàng</span>';
     return '<div class="acct-row">' +
       '<label class="switch">' +
-        '<input type="checkbox" class="cgpt-en" aria-label="Enable account ' + esc(a.email || a.name || a.id) + ' in pool" data-id="' + esc(a.id) + '" ' + (a.disabled ? '' : 'checked') + ' />' +
+        '<input type="checkbox" class="cgpt-en" aria-label="Bật tài khoản ' + esc(a.email || a.name || a.id) + ' trong pool" data-id="' + esc(a.id) + '" ' + (a.disabled ? '' : 'checked') + ' />' +
         '<span class="switch-track" aria-hidden="true"></span>' +
       '</label>' +
       '<span class="acct-name">' + esc(a.email || a.name || a.id) + '</span>' +
       '<span class="badge b-gray">' + esc(a.authMode || 'codex') + (a.planType ? ' · ' + esc(a.planType) : '') + '</span>' +
       statusBadge +
-      (cooling && !a.disabled ? '<button type="button" class="btn btn-sm cgpt-reset" data-id="' + esc(a.id) + '">Reset</button>' : '') +
-      (a.status === 'reauth_required' ? '<button type="button" class="btn btn-sm cgpt-reauth" data-id="' + esc(a.id) + '">Re-auth</button>' : '') +
-      (Number(a.requestCount) ? '<span class="badge b-gray" title="Requests served this session">' + Number(a.requestCount) + ' req</span>' : '') +
+      (cooling && !a.disabled ? '<button type="button" class="btn btn-sm cgpt-reset" data-id="' + esc(a.id) + '">Đặt lại</button>' : '') +
+      (a.status === 'reauth_required' ? '<button type="button" class="btn btn-sm cgpt-reauth" data-id="' + esc(a.id) + '">Đăng nhập lại</button>' : '') +
+      (Number(a.requestCount) ? '<span class="badge b-gray" title="Số yêu cầu đã phục vụ trong phiên này">' + Number(a.requestCount) + ' yc</span>' : '') +
       '<span class="spacer"></span>' +
-      '<button type="button" class="icon-btn sm cgpt-up" data-i="' + i + '" title="Move up (higher priority)" aria-label="Move account up" ' + (i === 0 ? 'disabled' : '') + '>↑</button>' +
-      '<button type="button" class="icon-btn sm cgpt-down" data-i="' + i + '" title="Move down" aria-label="Move account down" ' + (i === list.length - 1 ? 'disabled' : '') + '>↓</button>' +
-      '<button type="button" class="ghost-btn sm danger cgpt-del" data-id="' + esc(a.id) + '" aria-label="Sign out ' + esc(a.email || a.name || a.id) + '" title="Sign out">×</button>' +
+      '<button type="button" class="icon-btn sm cgpt-up" data-i="' + i + '" title="Đẩy lên (ưu tiên cao hơn)" aria-label="Đẩy tài khoản lên" ' + (i === 0 ? 'disabled' : '') + '>↑</button>' +
+      '<button type="button" class="icon-btn sm cgpt-down" data-i="' + i + '" title="Đẩy xuống" aria-label="Đẩy tài khoản xuống" ' + (i === list.length - 1 ? 'disabled' : '') + '>↓</button>' +
+      '<button type="button" class="ghost-btn sm danger cgpt-del" data-id="' + esc(a.id) + '" aria-label="Đăng xuất ' + esc(a.email || a.name || a.id) + '" title="Đăng xuất">×</button>' +
     '</div>';
   }).join('');
 
@@ -4108,18 +4138,18 @@ function renderChatGPTAccounts() {
     b.onchange = async () => {
       try {
         await api('/api/chatgpt/toggle', 'POST', { accountId: b.dataset.id, enabled: b.checked });
-        toast(b.checked ? 'Account enabled.' : 'Account disabled.');
+        toast(b.checked ? 'Đã bật tài khoản.' : 'Đã tắt tài khoản.');
         loadAll(true);
-      } catch (err) { toast('Toggle failed: ' + err.message, 'err'); b.checked = !b.checked; }
+      } catch (err) { toast('Thay đổi trạng thái thất bại: ' + err.message, 'err'); b.checked = !b.checked; }
     };
   });
   el.querySelectorAll('.cgpt-reset').forEach((b) => {
     b.onclick = async () => {
       try {
         await api('/api/chatgpt/reset-cooldown', 'POST', { accountId: b.dataset.id });
-        toast('Cooldown cleared.');
+        toast('Đã xoá cooldown.');
         loadAll(true);
-      } catch (err) { toast('Reset failed: ' + err.message, 'err'); }
+      } catch (err) { toast('Đặt lại thất bại: ' + err.message, 'err'); }
     };
   });
   el.querySelectorAll('.cgpt-reauth').forEach((b) => {
@@ -4138,19 +4168,19 @@ function renderChatGPTAccounts() {
     try {
       await api('/api/chatgpt/reorder', 'POST', { order: ids });
       loadAll(true);
-    } catch (err) { toast('Reorder failed: ' + err.message, 'err'); }
+    } catch (err) { toast('Đổi thứ tự thất bại: ' + err.message, 'err'); }
   };
   el.querySelectorAll('.cgpt-up').forEach((b) => { b.onclick = () => reorder(Number(b.dataset.i), Number(b.dataset.i) - 1); });
   el.querySelectorAll('.cgpt-down').forEach((b) => { b.onclick = () => reorder(Number(b.dataset.i), Number(b.dataset.i) + 1); });
   el.querySelectorAll('.cgpt-del').forEach((b) => {
     b.onclick = async () => {
       const account = list.find((a) => a.id === b.dataset.id);
-      if (!(await confirmDialog({ title: 'Sign out ChatGPT account', message: 'Sign out and remove ChatGPT account “' + (account?.email || account?.name || b.dataset.id) + '”? This takes effect immediately.', confirmLabel: 'Sign out', danger: true }))) return;
+      if (!(await confirmDialog({ title: 'Đăng xuất tài khoản ChatGPT', message: 'Đăng xuất và gỡ tài khoản ChatGPT “' + (account?.email || account?.name || b.dataset.id) + '”? Thao tác này có hiệu lực ngay lập tức.', confirmLabel: 'Đăng xuất', danger: true }))) return;
       try {
         await api('/api/chatgpt/remove', 'POST', { accountId: b.dataset.id });
-        toast('Removed ChatGPT account.');
+        toast('Đã gỡ tài khoản ChatGPT.');
         loadAll(true);
-      } catch (err) { toast('Sign out failed: ' + err.message, 'err'); }
+      } catch (err) { toast('Đăng xuất thất bại: ' + err.message, 'err'); }
     };
   });
 }
@@ -4159,21 +4189,21 @@ setInterval(() => {
   const now = Date.now();
   document.querySelectorAll('[data-cooldown-until]').forEach((el) => {
     const until = Number(el.dataset.cooldownUntil || 0);
-    if (until <= now) { el.textContent = 'Ready'; el.className = 'badge b-ok'; return; }
+    if (until <= now) { el.textContent = 'Sẵn sàng'; el.className = 'badge b-ok'; return; }
     el.textContent = 'Cooldown ' + fmtCooldown(until - now);
   });
 }, 1000);
 
 /* ---------- Discovery & Presets ---------- */
 async function detectLocalRuntimes(btn) {
-  if (!state.config) { toast('Gateway offline — cannot scan yet.', 'err'); return; }
+  if (!state.config) { toast('Gateway đang ngoại tuyến — chưa thể quét.', 'err'); return; }
   const old = btn.textContent;
   btn.disabled = true;
-  btn.textContent = 'Scanning…';
+  btn.textContent = 'Đang quét…';
   try {
     const res = await api('/api/detect-local', 'GET');
     const rts = res.runtimes || [];
-    if (!rts.length) { toast('No local runtimes found (Ollama/LM Studio/vLLM/llama.cpp).', 'err'); return; }
+    if (!rts.length) { toast('Không tìm thấy runtime cục bộ nào (Ollama/LM Studio/vLLM/llama.cpp).', 'err'); return; }
     for (const rt of rts) {
       if (!rt.models?.length) continue;
       const batchUsed = new Set();
@@ -4195,9 +4225,9 @@ async function detectLocalRuntimes(btn) {
     markDirty(true);
     renderProviders();
     renderRoutingForm();
-    toast('Detected ' + rts.length + ' local runtime(s). Click Save & Apply.');
+    toast('Đã phát hiện ' + rts.length + ' runtime cục bộ. Bấm Lưu & Áp dụng.');
   } catch (err) {
-    toast('Detect failed: ' + err.message, 'err');
+    toast('Quét thất bại: ' + err.message, 'err');
   } finally {
     btn.disabled = false;
     btn.textContent = old;
@@ -4206,10 +4236,10 @@ async function detectLocalRuntimes(btn) {
 
 async function fetchModelsForProvider(pi, btn) {
   const p = state.config.providers[pi];
-  if (!p || !p.baseUrl) { toast('Enter a Base URL first (Settings).', 'err'); return; }
+  if (!p || !p.baseUrl) { toast('Vui lòng nhập Base URL trước (trong mục Cài đặt).', 'err'); return; }
   const old = btn.textContent;
   btn.disabled = true;
-  btn.textContent = 'Fetching…';
+  btn.textContent = 'Đang lấy…';
   try {
     const res = await api('/api/models', 'POST', {
       providerId: p.id,
@@ -4220,14 +4250,14 @@ async function fetchModelsForProvider(pi, btn) {
       accountId: p.accountId || '',
       customHeaders: p.customHeaders || {},
     });
-    if (!res.ok) throw new Error(res.error || 'discovery failed');
+    if (!res.ok) throw new Error(res.error || 'không lấy được danh sách mô hình');
     const discovered = res.models || [];
-    if (!discovered.length) { toast('Upstream returned no models.', 'err'); return; }
+    if (!discovered.length) { toast('Upstream không trả về mô hình nào.', 'err'); return; }
     state.discovered[p.id] = { models: discovered, filter: '' };
     renderProviders();
-    toast('Discovered ' + discovered.length + ' model(s) — click to add.');
+    toast('Tìm thấy ' + discovered.length + ' mô hình — bấm vào từng tên để thêm.');
   } catch (err) {
-    toast('Fetch models failed: ' + err.message, 'err');
+    toast('Lấy danh sách mô hình thất bại: ' + err.message, 'err');
   } finally {
     btn.disabled = false;
     btn.textContent = old;
@@ -4235,8 +4265,28 @@ async function fetchModelsForProvider(pi, btn) {
 }
 
 function addProviderPreset(kind) {
-  if (!state.config) { toast('Gateway offline — cannot add provider yet.', 'err'); return; }
+  if (!state.config) { toast('Gateway đang ngoại tuyến — chưa thể thêm nhà cung cấp.', 'err'); return; }
   const n = state.config.providers.length + 1;
+  if (kind === 'custom') {
+    const id = 'custom-' + n;
+    state.config.providers.push({
+      id,
+      name: '',
+      enabled: true,
+      api: '',
+      baseUrl: '',
+      auth: '',
+      apiKey: '',
+      source: 'manual',
+      models: [],
+    });
+    state.openSettings[id] = true;
+    state.openProvAdvanced[id] = true;
+    markDirty(true);
+    renderProviders();
+    renderRoutingForm();
+    return;
+  }
   const presets = {
     anthropic: { id: 'anthropic-' + n, name: 'Anthropic ' + n, api: 'anthropic-messages', auth: 'apiKey', baseUrl: 'https://api.anthropic.com', model: 'claude-sonnet-4-5' },
     openai: { id: 'openai-' + n, name: 'OpenAI ' + n, api: 'openai-compatible', auth: 'bearer', baseUrl: 'https://api.openai.com/v1', model: 'gpt-4.1' },
@@ -4314,24 +4364,24 @@ function init() {
   $('#btn-retry-offline').onclick = async (e) => {
     const btn = e.currentTarget;
     btn.disabled = true;
-    btn.textContent = 'Retrying…';
-    try { await loadAll(false); } finally { btn.disabled = false; btn.textContent = 'Retry'; }
+    btn.textContent = 'Đang thử lại…';
+    try { await loadAll(false); } finally { btn.disabled = false; btn.textContent = 'Thử lại'; }
   };
   $('#btn-start-gateway').onclick = async (e) => {
     const btn = e.currentTarget;
     const retry = $('#btn-retry-offline');
     btn.disabled = true;
-    btn.textContent = 'Starting…';
+    btn.textContent = 'Đang khởi động…';
     try {
       await api('/api/gateway/ensure', 'POST', {});
       await loadAll(false);
-      if (!state.offline) toast('Gateway started.');
+      if (!state.offline) toast('Đã khởi động Gateway.');
     } catch (err) {
-      toast(err.message || 'Could not start the gateway.', 'err');
+      toast(err.message || 'Không thể khởi động Gateway.', 'err');
       await loadAll(false);
     } finally {
       btn.disabled = false;
-      btn.textContent = 'Start gateway';
+      btn.textContent = 'Khởi động gateway';
       if (retry) retry.disabled = false;
     }
   };
@@ -4346,18 +4396,18 @@ function init() {
   $('#px-enabled').onchange = async (e) => {
     const want = e.currentTarget.checked;
     state.proxy.enabled = want;
-    const ok = await saveProxies(null, want ? 'Proxy routing enabled.' : 'Proxy routing disabled.');
+    const ok = await saveProxies(null, want ? 'Đã bật định tuyến qua proxy.' : 'Đã tắt định tuyến qua proxy.');
     if (!ok) { state.proxy.enabled = !want; renderProxy(); }
   };
   const addProxy = async () => {
     const labelEl = $('#px-new-label');
     const urlEl = $('#px-new-url');
     const url = (urlEl?.value || '').trim();
-    if (!url) { toast('Enter a proxy URL first.', 'err'); urlEl?.focus(); return; }
+    if (!url) { toast('Vui lòng nhập URL proxy trước.', 'err'); urlEl?.focus(); return; }
     const label = (labelEl?.value || '').trim();
     const ok = await saveProxies((d) => {
       d.proxies.push({ id: proxyNextId(), label, url, enabled: true, notes: '' });
-    }, 'Proxy added.');
+    }, 'Đã thêm proxy.');
     if (ok && urlEl) { urlEl.value = ''; if (labelEl) labelEl.value = ''; }
   };
   $('#px-add').onclick = addProxy;
@@ -4369,14 +4419,14 @@ function init() {
     const urlBox = $('#chatgpt-signin-url');
     const urlLink = $('#chatgpt-signin-link');
     btn.disabled = true;
-    btn.textContent = 'Browser…';
+    btn.textContent = 'Trình duyệt…';
     try {
       const mode = $('#chatgpt-auth-mode')?.value || 'codex';
       try {
         await api('/api/chatgpt/signin', 'POST', { mode });
       } catch (startErr) {
         if (!(startErr.status === 409 || startErr.data?.conflict)) throw startErr;
-        toast('ChatGPT sign-in already in progress — waiting for browser…');
+        toast('Đang có phiên đăng nhập ChatGPT — vui lòng hoàn tất trên trình duyệt…');
       }
       const deadline = Date.now() + 610000;
       for (;;) {
@@ -4387,32 +4437,32 @@ function init() {
           urlBox.classList.remove('hidden');
         }
         if (st.status === 'success') {
-          toast('Signed in: ' + (st.account?.email || st.account?.id));
+          toast('Đã đăng nhập: ' + (st.account?.email || st.account?.id));
           loadAll(true);
           break;
         }
-        if (st.status === 'error' || st.status === 'cancelled') throw new Error(st.error || 'Sign-in ' + st.status);
-        if (st.status === 'idle') throw new Error('Sign-in flow is no longer running');
-        if (Date.now() > deadline) throw new Error('Sign-in timed out — please try again');
+        if (st.status === 'error' || st.status === 'cancelled') throw new Error(st.error || 'Đăng nhập ' + (st.status === 'cancelled' ? 'đã bị huỷ' : 'gặp lỗi'));
+        if (st.status === 'idle') throw new Error('Phiên đăng nhập không còn hoạt động');
+        if (Date.now() > deadline) throw new Error('Hết thời gian chờ đăng nhập — vui lòng thử lại');
       }
     } catch (err) {
-      toast('ChatGPT sign-in failed: ' + err.message, 'err');
+      toast('Đăng nhập ChatGPT thất bại: ' + err.message, 'err');
     } finally {
       if (urlBox) urlBox.classList.add('hidden');
       btn.disabled = false;
-      btn.textContent = '+ Add account';
+      btn.textContent = '+ Thêm tài khoản';
     }
   };
   $('#btn-chatgpt-cancel').onclick = async () => {
     try {
       await api('/api/chatgpt/cancel', 'POST', {});
-      toast('ChatGPT sign-in cancelled.');
-    } catch (err) { toast('Cancel failed: ' + err.message, 'err'); }
+      toast('Đã huỷ đăng nhập ChatGPT.');
+    } catch (err) { toast('Huỷ thất bại: ' + err.message, 'err'); }
   };
   $('#btn-chatgpt-copy-url').onclick = async () => {
     const url = $('#chatgpt-signin-link')?.href || '';
-    try { await navigator.clipboard.writeText(url); toast('Login URL copied.'); }
-    catch { toast('Clipboard unavailable — copy the link manually.', 'err'); }
+    try { await navigator.clipboard.writeText(url); toast('Đã sao chép URL đăng nhập.'); }
+    catch { toast('Không thể truy cập bộ nhớ tạm — hãy sao chép liên kết thủ công.', 'err'); }
   };
   const savePoolCfg = async () => {
     try {
@@ -4421,39 +4471,39 @@ function init() {
       await api('/api/chatgpt/pool', 'POST', { strategy, stickyLimit });
       toast('Pool: ' + strategy + (strategy === 'round-robin' ? ' (sticky ' + stickyLimit + ')' : ''));
       loadAll(true);
-    } catch (err) { toast('Pool update failed: ' + err.message, 'err'); }
+    } catch (err) { toast('Cập nhật pool thất bại: ' + err.message, 'err'); }
   };
   $('#chatgpt-pool-strategy').onchange = savePoolCfg;
   $('#chatgpt-pool-sticky').onchange = savePoolCfg;
   $('#btn-chatgpt-reset-cooldowns').onclick = async () => {
     try {
       await api('/api/chatgpt/reset-cooldown', 'POST', {});
-      toast('All cooldowns cleared.');
+      toast('Đã xoá toàn bộ cooldown.');
       loadAll(true);
-    } catch (err) { toast('Reset failed: ' + err.message, 'err'); }
+    } catch (err) { toast('Đặt lại thất bại: ' + err.message, 'err'); }
   };
   $('#btn-chatgpt-import-codex').onclick = async (e) => {
     const btn = e.currentTarget;
     btn.disabled = true;
-    btn.textContent = 'Importing…';
+    btn.textContent = 'Đang nhập…';
     try {
       const res = await api('/api/chatgpt/import-codex', 'POST', {});
-      if (!res.ok) throw new Error(res.error || 'Import failed');
-      toast('Imported Codex login: ' + (res.account?.email || res.account?.id));
+      if (!res.ok) throw new Error(res.error || 'Nhập thất bại');
+      toast('Đã nhập phiên Codex: ' + (res.account?.email || res.account?.id));
       loadAll(true);
-    } catch (err) { toast('Import ~/.codex failed: ' + err.message, 'err'); }
-    finally { btn.disabled = false; btn.textContent = 'Import ~/.codex'; }
+    } catch (err) { toast('Nhập ~/.codex thất bại: ' + err.message, 'err'); }
+    finally { btn.disabled = false; btn.textContent = 'Nhập ~/.codex'; }
   };
   $('#btn-chatgpt-models').onclick = async (e) => {
-    if (!state.config) { toast('Gateway offline — cannot add models yet.', 'err'); return; }
+    if (!state.config) { toast('Gateway đang ngoại tuyến — chưa thể thêm mô hình.', 'err'); return; }
     const btn = e.currentTarget;
     btn.disabled = true;
-    btn.textContent = 'Fetching…';
+    btn.textContent = 'Đang lấy…';
     try {
       const res = await api('/api/chatgpt/models', 'POST', {});
-      if (!res.ok) throw new Error(res.error || 'Failed to fetch models');
+      if (!res.ok) throw new Error(res.error || 'Không thể lấy danh sách mô hình');
       const list = res.models || [];
-      if (!list.length) { toast('No subscription models returned.', 'err'); return; }
+      if (!list.length) { toast('Không có mô hình nào từ gói đăng ký.', 'err'); return; }
       const isCodex = (res.authMode || res.account?.authMode) === 'codex';
       const defaultCtx = isCodex ? 272000 : 400000;
       const batchUsed = new Set();
@@ -4485,17 +4535,17 @@ function init() {
       markDirty(true);
       renderProviders();
       renderRoutingForm();
-      toast('Fetched ' + models.length + ' ChatGPT model(s) — pool mode. Click Save & Apply.');
-    } catch (err) { toast('ChatGPT models failed: ' + err.message, 'err'); }
-    finally { btn.disabled = false; btn.textContent = 'Fetch & add models'; }
+      toast('Đã lấy ' + models.length + ' mô hình ChatGPT (chế độ pool). Bấm Lưu & Áp dụng.');
+    } catch (err) { toast('Lấy mô hình ChatGPT thất bại: ' + err.message, 'err'); }
+    finally { btn.disabled = false; btn.textContent = 'Lấy & thêm mô hình'; }
   };
 
   $('#btn-reset-metrics').onclick = async () => {
-    try { await api('/api/metrics/reset', 'POST', {}); toast('Cleared metrics.'); loadAll(true); }
+    try { await api('/api/metrics/reset', 'POST', {}); toast('Đã xoá số liệu.'); loadAll(true); }
     catch (err) { toast(err.message, 'err'); }
   };
   $('#btn-reset-breakers').onclick = async () => {
-    try { await api('/api/breaker/reset', 'POST', {}); toast('Reset breakers.'); loadAll(true); }
+    try { await api('/api/breaker/reset', 'POST', {}); toast('Đã đặt lại breaker.'); loadAll(true); }
     catch (err) { toast(err.message, 'err'); }
   };
   $('#btn-agy-apply').onclick = (e) => applyAntigravitySync(e.currentTarget);
@@ -4506,19 +4556,19 @@ function init() {
       const res = await api('/api/antigravity/sync', 'POST', { action: 'remove' });
       if (res.antigravity) state.overview = { ...(state.overview || {}), antigravity: res.antigravity };
       if (extractSettingsChanged(res)) {
-        showRestartHint('Antigravity settings updated. If removed models still appear in the model picker, restart Antigravity (IDE or Desktop App).');
+        showRestartHint('Đã cập nhật cài đặt Antigravity. Nếu mô hình vừa gỡ vẫn còn trong bộ chọn mô hình, hãy khởi động lại Antigravity (IDE hoặc Desktop App).');
       }
-      toast('Removed Antigravity integration.');
+      toast('Đã gỡ tích hợp Antigravity.');
       loadAll(true);
     } catch (err) {
-      toast('Remove failed: ' + err.message, 'err');
+      toast('Gỡ tích hợp thất bại: ' + err.message, 'err');
     } finally {
       btn.disabled = false;
     }
   };
   $('#btn-copy-snippet').onclick = async () => {
-    try { await navigator.clipboard.writeText($('#agy-snippet').textContent); toast('Copied JSON.'); }
-    catch { toast('Clipboard unavailable.', 'err'); }
+    try { await navigator.clipboard.writeText($('#agy-snippet').textContent); toast('Đã sao chép JSON.'); }
+    catch { toast('Không thể truy cập bộ nhớ tạm.', 'err'); }
   };
   ['#sub-routing', '#sub-integration', '#panel-advanced'].forEach((s) => {
     $(s).addEventListener('change', () => markDirty(true));

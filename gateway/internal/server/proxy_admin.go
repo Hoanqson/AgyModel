@@ -8,8 +8,8 @@ import (
 	"strings"
 	"time"
 
-	"moonagy/internal/config"
-	"moonagy/internal/proxypool"
+	"agymodel/internal/config"
+	"agymodel/internal/proxypool"
 )
 
 // proxySettings builds the pool settings for this server. Loopback and private

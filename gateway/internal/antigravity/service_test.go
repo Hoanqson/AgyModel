@@ -35,12 +35,12 @@ func TestInstallSystemdUserSuccess(t *testing.T) {
 		return nil, nil
 	})
 
-	binPath := `/opt/My "Apps"/moonagy`
+	binPath := `/opt/My "Apps"/agymodel`
 	msg, err := installSystemdUser(binPath)
 	if err != nil {
 		t.Fatalf("installSystemdUser: %v", err)
 	}
-	unitPath := filepath.Join(home, ".config", "systemd", "user", "moonagy.service")
+	unitPath := filepath.Join(home, ".config", "systemd", "user", "agymodel.service")
 	if !strings.Contains(msg, unitPath) {
 		t.Fatalf("expected success message to mention %s, got %q", unitPath, msg)
 	}
@@ -48,14 +48,14 @@ func TestInstallSystemdUserSuccess(t *testing.T) {
 	if err != nil {
 		t.Fatalf("read written unit: %v", err)
 	}
-	if !strings.Contains(string(raw), `ExecStart="/opt/My \"Apps\"/moonagy" serve`) {
+	if !strings.Contains(string(raw), `ExecStart="/opt/My \"Apps\"/agymodel" serve`) {
 		t.Fatalf("unexpected unit content:\n%s", raw)
 	}
 
 	wantCalls := [][]string{
 		{"systemctl", "--user", "daemon-reload"},
-		{"systemctl", "--user", "enable", "moonagy.service"},
-		{"systemctl", "--user", "restart", "moonagy.service"},
+		{"systemctl", "--user", "enable", "agymodel.service"},
+		{"systemctl", "--user", "restart", "agymodel.service"},
 	}
 	if !reflect.DeepEqual(calls, wantCalls) {
 		t.Fatalf("systemctl calls = %#v, want %#v", calls, wantCalls)
@@ -82,14 +82,14 @@ func TestInstallSystemdUserFailuresSurfaceActionableErrors(t *testing.T) {
 			failStep:  "enable",
 			output:    "Failed to enable unit: permission denied\n",
 			wantCalls: 2,
-			wantCmd:   "systemctl --user enable moonagy.service",
+			wantCmd:   "systemctl --user enable agymodel.service",
 		},
 		{
 			name:      "restart fails",
 			failStep:  "restart",
-			output:    "Job for moonagy.service failed because the control process exited with error code.\n",
+			output:    "Job for agymodel.service failed because the control process exited with error code.\n",
 			wantCalls: 3,
-			wantCmd:   "systemctl --user restart moonagy.service",
+			wantCmd:   "systemctl --user restart agymodel.service",
 		},
 	}
 
@@ -108,7 +108,7 @@ func TestInstallSystemdUserFailuresSurfaceActionableErrors(t *testing.T) {
 				return nil, nil
 			})
 
-			msg, err := installSystemdUser("/usr/local/bin/moonagy")
+			msg, err := installSystemdUser("/usr/local/bin/agymodel")
 			if err == nil {
 				t.Fatalf("expected error when %s fails, got msg=%q", tc.failStep, msg)
 			}
@@ -118,12 +118,12 @@ func TestInstallSystemdUserFailuresSurfaceActionableErrors(t *testing.T) {
 			if callCount != tc.wantCalls {
 				t.Fatalf("callCount = %d, want %d", callCount, tc.wantCalls)
 			}
-			unitPath := filepath.Join(home, ".config", "systemd", "user", "moonagy.service")
+			unitPath := filepath.Join(home, ".config", "systemd", "user", "agymodel.service")
 			if _, statErr := os.Stat(unitPath); statErr != nil {
 				t.Fatalf("unit file should still be written before failure: %v", statErr)
 			}
 			errText := err.Error()
-			for _, want := range []string{unitPath, tc.wantCmd, strings.TrimSpace(tc.output), "moonagy serve"} {
+			for _, want := range []string{unitPath, tc.wantCmd, strings.TrimSpace(tc.output), "agymodel serve"} {
 				if !strings.Contains(errText, want) {
 					t.Fatalf("error %q missing expected detail %q", errText, want)
 				}
@@ -146,11 +146,11 @@ func TestInstallLaunchAgentSuccess(t *testing.T) {
 		return nil, nil
 	})
 
-	msg, err := installLaunchAgent("/usr/local/bin/moonagy")
+	msg, err := installLaunchAgent("/usr/local/bin/agymodel")
 	if err != nil {
 		t.Fatalf("installLaunchAgent: %v", err)
 	}
-	plistPath := filepath.Join(home, "Library", "LaunchAgents", "io.agy.moonagy.plist")
+	plistPath := filepath.Join(home, "Library", "LaunchAgents", "io.agy.agymodel.plist")
 	if !strings.Contains(msg, plistPath) {
 		t.Fatalf("expected message to mention %s, got %q", plistPath, msg)
 	}
@@ -176,11 +176,11 @@ func TestInstallLaunchAgentFallbackToLoad(t *testing.T) {
 		return nil, nil
 	})
 
-	msg, err := installLaunchAgent("/usr/local/bin/moonagy")
+	msg, err := installLaunchAgent("/usr/local/bin/agymodel")
 	if err != nil {
 		t.Fatalf("expected fallback load to succeed, got %v", err)
 	}
-	if !strings.Contains(msg, "io.agy.moonagy.plist") {
+	if !strings.Contains(msg, "io.agy.agymodel.plist") {
 		t.Fatalf("unexpected msg: %q", msg)
 	}
 	if len(calls) != 4 || calls[3][1] != "load" {
@@ -206,14 +206,14 @@ func TestInstallLaunchAgentFailureSurfacesActionableError(t *testing.T) {
 		return nil, nil
 	})
 
-	msg, err := installLaunchAgent("/usr/local/bin/moonagy")
+	msg, err := installLaunchAgent("/usr/local/bin/agymodel")
 	if err == nil {
 		t.Fatalf("expected error when both bootstrap and load fail, got msg=%q", msg)
 	}
 	if !errors.Is(err, loadErr) {
 		t.Fatalf("expected wrapped load fallback error, got %v", err)
 	}
-	plistPath := filepath.Join(home, "Library", "LaunchAgents", "io.agy.moonagy.plist")
+	plistPath := filepath.Join(home, "Library", "LaunchAgents", "io.agy.agymodel.plist")
 	if _, statErr := os.Stat(plistPath); statErr != nil {
 		t.Fatalf("plist should still be written before failure: %v", statErr)
 	}
@@ -223,7 +223,7 @@ func TestInstallLaunchAgentFailureSurfacesActionableError(t *testing.T) {
 		"Bootstrap failed: 5: Input/output error",
 		"Load failed: 125: Domain does not support specified action",
 		"launchctl bootstrap",
-		"moonagy serve",
+		"agymodel serve",
 	} {
 		if !strings.Contains(errText, want) {
 			t.Fatalf("error %q missing expected detail %q", errText, want)

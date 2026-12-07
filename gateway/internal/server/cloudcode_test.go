@@ -11,8 +11,8 @@ import (
 	"strings"
 	"testing"
 
-	"moonagy/internal/config"
-	"moonagy/internal/telemetry"
+	"agymodel/internal/config"
+	"agymodel/internal/telemetry"
 )
 
 func TestCloudCodeFetchAvailableModelsInjection(t *testing.T) {
@@ -117,31 +117,31 @@ func TestCloudCodeFetchAvailableModelsInjection(t *testing.T) {
 	if _, ok := models["gemini-4-neon-high"]; !ok {
 		t.Fatalf("native Gemini model was lost")
 	}
-	// Real models injected cleanly with @effort suffix (no moonagy/fast or moonagy/pro!)
-	mm, ok := models["moonagy/minimax-m3.1-flash-high"].(map[string]any)
+	// Real models injected cleanly with @effort suffix (no agymodel/fast or agymodel/pro!)
+	mm, ok := models["agymodel/minimax-m3.1-flash-high"].(map[string]any)
 	if !ok || mm["modelUrl"] != "gemini-api://MiniMax-M3.1-Flash@high" {
 		t.Fatalf("expected MiniMax-M3.1-Flash@high injected cleanly, got: %+v", models)
 	}
-	qw, ok := models["moonagy/qwen4-max-high"].(map[string]any)
+	qw, ok := models["agymodel/qwen4-max-high"].(map[string]any)
 	if !ok || qw["modelUrl"] != "gemini-api://qwen4-max@high" {
 		t.Fatalf("expected qwen4-max@high injected cleanly, got: %+v", models)
 	}
-	if _, hasFast := models["moonagy/fast"]; hasFast {
-		t.Fatalf("unexpected moonagy/fast alias present")
+	if _, hasFast := models["agymodel/fast"]; hasFast {
+		t.Fatalf("unexpected agymodel/fast alias present")
 	}
 
 	grouped := doc["groupedModels"].(map[string]any)
-	mmGroup, ok := grouped["moonagy/minimax-m3.1-flash"].(map[string]any)
+	mmGroup, ok := grouped["agymodel/minimax-m3.1-flash"].(map[string]any)
 	if !ok || mmGroup["defaultThinkingSuffix"] != "high" {
 		t.Fatalf("expected groupedModels entry for MiniMax with defaultThinkingSuffix=high, got %+v", mmGroup)
 	}
-	qwGroup, ok := grouped["moonagy/qwen4-max"].(map[string]any)
+	qwGroup, ok := grouped["agymodel/qwen4-max"].(map[string]any)
 	if !ok || qwGroup["defaultThinkingSuffix"] != "high" {
 		t.Fatalf("expected groupedModels entry for Qwen with defaultThinkingSuffix=high, got %+v", qwGroup)
 	}
 }
 
-func TestCloudCodeListExperimentsInjectsMoonAGYExecutors(t *testing.T) {
+func TestCloudCodeListExperimentsInjectsAgyModelExecutors(t *testing.T) {
 	mockCC := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != "/v1internal:listExperiments" {
 			http.Error(w, "not found", http.StatusNotFound)
@@ -215,17 +215,17 @@ func TestCloudCodeListExperimentsInjectsMoonAGYExecutors(t *testing.T) {
 	if err := json.Unmarshal([]byte(rolesRaw), &roles); err != nil {
 		t.Fatalf("unmarshal roles: %v", err)
 	}
-	wantOrch := []string{"gemini-4-neon", "moonagy/qwen4-max"}
+	wantOrch := []string{"gemini-4-neon", "agymodel/qwen4-max"}
 	if strings.Join(roles.Orchestrators, ",") != strings.Join(wantOrch, ",") {
 		t.Fatalf("expected orchestrators %v, got %v", wantOrch, roles.Orchestrators)
 	}
-	wantExec := []string{"gemini-4-hydrogen", "claude-sonnet-5-5", "moonagy/qwen4-max"}
+	wantExec := []string{"gemini-4-hydrogen", "claude-sonnet-5-5", "agymodel/qwen4-max"}
 	if strings.Join(roles.Executors, ",") != strings.Join(wantExec, ",") {
 		t.Fatalf("expected executors %v, got %v", wantExec, roles.Executors)
 	}
 }
 
-func TestAICodeFetchConfigInjectsMoonAGYExecutors(t *testing.T) {
+func TestAICodeFetchConfigInjectsAgyModelExecutors(t *testing.T) {
 	mockAI := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodGet || r.URL.Path != "/v1alpha:fetchConfig" {
 			http.Error(w, "not found", http.StatusNotFound)
@@ -299,11 +299,11 @@ func TestAICodeFetchConfigInjectsMoonAGYExecutors(t *testing.T) {
 	if err := json.Unmarshal([]byte(doc.ExperimentConfig.ExperimentFlags[0].StringValue), &roles); err != nil {
 		t.Fatalf("unmarshal roles: %v", err)
 	}
-	wantOrch := "gemini-4-neon,moonagy/minimax-m3.1-flash"
+	wantOrch := "gemini-4-neon,agymodel/minimax-m3.1-flash"
 	if strings.Join(roles.Orchestrators, ",") != wantOrch {
 		t.Fatalf("expected orchestrators %s, got %v", wantOrch, roles.Orchestrators)
 	}
-	want := "gemini-4-hydrogen,moonagy/minimax-m3.1-flash"
+	want := "gemini-4-hydrogen,agymodel/minimax-m3.1-flash"
 	if strings.Join(roles.Executors, ",") != want {
 		t.Fatalf("expected executors %s, got %v", want, roles.Executors)
 	}
@@ -465,24 +465,24 @@ func TestUnlockOrchestratorPlaceholderInjection(t *testing.T) {
 		return strings.Join(roles.Orchestrators, ","), strings.Join(roles.Executors, ",")
 	}
 
-	// Off (default): no placeholder; MoonAGY appended after native role keys.
+	// Off (default): no placeholder; AgyModel appended after native role keys.
 	cfg.Antigravity.UnlockOrchestrator = false
 	doc := newDoc()
-	InjectMoonAGYModelsIntoCatalog(doc, cfg)
+	InjectAgyModelModelsIntoCatalog(doc, cfg)
 	if _, ok := doc["models"].(map[string]any)["gemini-pro-orchestrator"]; ok {
 		t.Fatalf("placeholder injected while unlock disabled")
 	}
 	orch, exec := decodeRoles(t, injectOrchestratorRolesFlagList(rolesFlag(), cfg))
-	if orch != "gemini-4-neon,moonagy/qwen4-max" || exec != "gemini-4-hydrogen,moonagy/qwen4-max" {
+	if orch != "gemini-4-neon,agymodel/qwen4-max" || exec != "gemini-4-hydrogen,agymodel/qwen4-max" {
 		t.Fatalf("expected native-first roles when disabled, got orch=%s exec=%s", orch, exec)
 	}
 
-	// On: enabled placeholder backed by the MoonAGY model; its advertised capabilities
+	// On: enabled placeholder backed by the AgyModel model; its advertised capabilities
 	// must match the backing model, not hard-coded native-model defaults.
 	cfg.Antigravity.UnlockOrchestrator = true
 	cfg.Routing.MultimodalAutoRoute = false
 	doc = newDoc()
-	InjectMoonAGYModelsIntoCatalog(doc, cfg)
+	InjectAgyModelModelsIntoCatalog(doc, cfg)
 	ph, ok := doc["models"].(map[string]any)["gemini-pro-orchestrator"].(map[string]any)
 	if !ok {
 		t.Fatalf("placeholder missing while unlock enabled")
@@ -507,7 +507,7 @@ func TestUnlockOrchestratorPlaceholderInjection(t *testing.T) {
 		t.Fatalf("placeholder must be enabled")
 	}
 	orch, exec = decodeRoles(t, injectOrchestratorRolesFlagList(rolesFlag(), cfg))
-	if orch != "moonagy/qwen4-max,gemini-4-neon" || exec != "moonagy/qwen4-max,gemini-4-hydrogen" {
-		t.Fatalf("expected MoonAGY-first roles when enabled, got orch=%s exec=%s", orch, exec)
+	if orch != "agymodel/qwen4-max,gemini-4-neon" || exec != "agymodel/qwen4-max,gemini-4-hydrogen" {
+		t.Fatalf("expected AgyModel-first roles when enabled, got orch=%s exec=%s", orch, exec)
 	}
 }

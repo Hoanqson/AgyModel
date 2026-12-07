@@ -1,35 +1,35 @@
-# moonagy one-liner installer (Windows PowerShell).
+# agymodel one-liner installer (Windows PowerShell).
 #
-#   irm https://raw.githubusercontent.com/moonio.vn/moonagy/main/get.ps1 | iex
+#   irm https://raw.githubusercontent.com/agymodel/agymodel/main/get.ps1 | iex
 #
 # Downloads the latest release binary (no Go needed), installs the background
-# service + Antigravity integration and the MoonAGY Studio plugin.
+# service + Antigravity integration and the AgyModel Studio plugin.
 #
 # Env overrides:
-#   $env:MOONAGY_VERSION         pin a tag (default: latest)
-#   $env:MOONAGY_SKIP_CHECKSUM=1 skip SHA-256 verification (NOT recommended)
+#   $env:AGYMODEL_VERSION         pin a tag (default: latest)
+#   $env:AGYMODEL_SKIP_CHECKSUM=1 skip SHA-256 verification (NOT recommended)
 
 $ErrorActionPreference = "Stop"
-$Repo = "moonio.vn/moonagy"
-$BinDir = Join-Path $env:LOCALAPPDATA "moonagy\bin"
-$BinPath = Join-Path $BinDir "moonagy.exe"
+$Repo = "agymodel/agymodel"
+$BinDir = Join-Path $env:LOCALAPPDATA "agymodel\bin"
+$BinPath = Join-Path $BinDir "agymodel.exe"
 
 $Arch = if ([Environment]::Is64BitOperatingSystem) {
     if ($env:PROCESSOR_ARCHITECTURE -eq "ARM64") { "arm64" } else { "amd64" }
 } else { throw "32-bit Windows is not supported." }
 
-if ($env:MOONAGY_VERSION) {
-    $BaseUrl = "https://github.com/$Repo/releases/download/$($env:MOONAGY_VERSION)"
-    $Tag = $env:MOONAGY_VERSION
+if ($env:AGYMODEL_VERSION) {
+    $BaseUrl = "https://github.com/$Repo/releases/download/$($env:AGYMODEL_VERSION)"
+    $Tag = $env:AGYMODEL_VERSION
 } else {
     $BaseUrl = "https://github.com/$Repo/releases/latest/download"
     $Tag = "latest"
 }
-$Asset = "moonagy-windows-$Arch.exe"
+$Asset = "agymodel-windows-$Arch.exe"
 
-Write-Host "==> Installing moonagy ($Tag, windows/$Arch)..."
+Write-Host "==> Installing agymodel ($Tag, windows/$Arch)..."
 New-Item -ItemType Directory -Force -Path $BinDir | Out-Null
-$Tmp = Join-Path $env:TEMP "moonagy-download.exe"
+$Tmp = Join-Path $env:TEMP "agymodel-download.exe"
 
 try {
     Invoke-WebRequest -Uri "$BaseUrl/$Asset" -OutFile $Tmp -UseBasicParsing
@@ -40,16 +40,16 @@ try {
 
 # Verify SHA-256 checksum. Fail closed: a missing/unreadable SHA256SUMS.txt or
 # a missing entry for this asset aborts the install, unless the user explicitly
-# opts out with $env:MOONAGY_SKIP_CHECKSUM = "1".
+# opts out with $env:AGYMODEL_SKIP_CHECKSUM = "1".
 try {
-    if ($env:MOONAGY_SKIP_CHECKSUM -eq "1") {
-        Write-Warning "MOONAGY_SKIP_CHECKSUM=1 - skipping SHA-256 verification."
+    if ($env:AGYMODEL_SKIP_CHECKSUM -eq "1") {
+        Write-Warning "AGYMODEL_SKIP_CHECKSUM=1 - skipping SHA-256 verification."
         Write-Warning "The downloaded binary will be installed WITHOUT integrity checks."
     } else {
         try {
             $Sums = (Invoke-WebRequest -Uri "$BaseUrl/SHA256SUMS.txt" -UseBasicParsing).Content
         } catch {
-            throw "Could not download $BaseUrl/SHA256SUMS.txt - refusing to install an unverified binary. Set `$env:MOONAGY_SKIP_CHECKSUM = '1' to skip verification (not recommended). Original error: $_"
+            throw "Could not download $BaseUrl/SHA256SUMS.txt - refusing to install an unverified binary. Set `$env:AGYMODEL_SKIP_CHECKSUM = '1' to skip verification (not recommended). Original error: $_"
         }
         # Match the exact asset name in field 2 (same semantics as get.sh).
         $Line = ($Sums -split "`n") |
@@ -61,7 +61,7 @@ try {
                 ($Name -eq $Asset) -or ($Name -eq "*$Asset")
             } | Select-Object -First 1
         if (-not $Line) {
-            throw "No checksum entry for $Asset in SHA256SUMS.txt - refusing to install an unverified binary. Set `$env:MOONAGY_SKIP_CHECKSUM = '1' to skip verification (not recommended)."
+            throw "No checksum entry for $Asset in SHA256SUMS.txt - refusing to install an unverified binary. Set `$env:AGYMODEL_SKIP_CHECKSUM = '1' to skip verification (not recommended)."
         }
         $Expected = ($Line -split "\s+")[0].Trim().ToLower()
         $Actual = (Get-FileHash $Tmp -Algorithm SHA256).Hash.ToLower()
@@ -87,7 +87,7 @@ Write-Host "==> Installing background service & Antigravity integration..."
 & $BinPath install --sync
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-Write-Host "==> Installing MoonAGY Studio plugin..."
+Write-Host "==> Installing AgyModel Studio plugin..."
 & $BinPath install-plugin
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
@@ -96,6 +96,6 @@ Write-Host "==> Running diagnostics..."
 
 Write-Host ""
 Write-Host "Ready!"
-Write-Host "  1. Open Antigravity (App 2.0 or IDE) -> MoonAGY Studio sidecar"
+Write-Host "  1. Open Antigravity (App 2.0 or IDE) -> AgyModel Studio sidecar"
 Write-Host "  2. Pick a provider preset, click Detect Local (Ollama/LM Studio), or Sign in with ChatGPT."
 Write-Host "  3. Save & Apply and restart Antigravity once - your models appear in the picker, Orchestrator, and Executor."

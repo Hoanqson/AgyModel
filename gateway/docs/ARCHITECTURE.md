@@ -1,98 +1,98 @@
-# Architecture & Security Design
+# Kiến trúc & Thiết kế Bảo mật
 
-## 1. Request Pipeline
+## 1. Luồng xử lý yêu cầu (Request Pipeline)
 
 ### A. Gemini Wire Proxy (`/v1beta/*`, `/v1/*`, `/models/*`)
 
-1. **Ingress (`internal/server/proxy.go`)**: reads bounded request bodies (up to 32 MB for multimodal payloads). `:countTokens` is estimated locally without hitting upstream providers.
-2. **Guardrails (`internal/router/breaker.go`)**:
-   - Enforces a sliding 60-second rate limit (`MaxRequestsPerMinute`) and concurrency cap (`MaxConcurrent`).
-3. **Smart Router (`internal/router/router.go`)**:
-   - **Background Guard**: detects non-interactive utility requests (no tools/media, small prompt size, e.g., title generation or `/compact` summaries) and routes them to `BackgroundModel` at `minimal` effort.
-   - **Direct Lookup**: resolves `provider/model`, `alias`, or `id` (including optional `@effort` suffix).
-   - **Tier Routing**: maps explicit tier aliases (`flash`, `flash_lite`, `pro`, `moonagy-fast`, `moonagy-pro`) and `gemini-*` prefixes.
-   - **Multimodal Reroute**: automatically upgrades text-only targets to `MultimodalModel` when images or video parts are present.
-   - **Fallback & Half-Open Breaker**: orders fallback targets preferring closed breakers or a single half-open probe slot.
-4. **Protocol Translation (`internal/protocol/`)**:
+1. **Tiếp nhận (`internal/server/proxy.go`)**: đọc thân yêu cầu có giới hạn dung lượng (tối đa 32 MB cho payload đa phương thức). Endpoint `:countTokens` được ước lượng cục bộ mà không gọi tới nhà cung cấp upstream.
+2. **Giới hạn an toàn (`internal/router/breaker.go`)**:
+   - Áp dụng giới hạn tần suất trượt 60 giây (`MaxRequestsPerMinute`) và giới hạn số yêu cầu đồng thời (`MaxConcurrent`).
+3. **Bộ định tuyến thông minh (`internal/router/router.go`)**:
+   - **Lọc tác vụ nền (Background Guard)**: phát hiện các yêu cầu tiện ích không tương tác (không có tool/media, kích thước prompt nhỏ, ví dụ tạo tiêu đề hoặc tóm tắt `/compact`) và định tuyến tới `BackgroundModel` ở mức effort `minimal`.
+   - **Tra cứu trực tiếp**: phân giải `provider/model`, `alias` hoặc `id` (bao gồm cả hậu tố tuỳ chọn `@effort`).
+   - **Định tuyến phân tầng**: ánh xạ các bí danh tầng (`flash`, `flash_lite`, `pro`, `agymodel-fast`, `agymodel-pro`) và tiền tố `gemini-*`.
+   - **Chuyển hướng đa phương thức**: tự động nâng cấp các đích chỉ hỗ trợ văn bản sang `MultimodalModel` khi yêu cầu có chứa hình ảnh hoặc video.
+   - **Dự phòng & Half-Open Breaker**: sắp xếp các đích dự phòng theo ưu tiên breaker đang đóng hoặc một khe thăm dò half-open duy nhất.
+4. **Dịch giao thức (`internal/protocol/`)**:
    - **Anthropic Messages** (`translate_req.go`, `translate_resp.go`, `sanitize.go`):
-     - Normalizes JSON Schema from either `parameters` or `parametersJsonSchema` (including Gemini string-encoded integer keywords such as `minItems`/`maxLength`), strips `$schema`, and enforces top-level `type: "object"`.
-     - Merges adjacent same-role turns, routes `FunctionResponse` to `role: "user"`, orders `thinking` blocks before `tool_use`, clamps `temperature` to `[0, 1]`, and ensures `budget_tokens < max_tokens`.
-     - Runs `sanitizeToolPairs` and `neutralizeDegradedToolCalls` to strip/repair orphaned tool history caused by context compaction.
-     - Places sliding `ephemeral` cache breakpoints within Anthropic's 4-breakpoint limit.
+     - Chuẩn hoá JSON Schema từ `parameters` hoặc `parametersJsonSchema` (bao gồm các từ khoá số nguyên được mã hoá dạng chuỗi của Gemini như `minItems`/`maxLength`), loại bỏ `$schema` và đảm bảo `type: "object"` ở cấp cao nhất.
+     - Gộp các lượt liền kề cùng vai trò, đưa `FunctionResponse` về `role: "user"`, sắp xếp khối `thinking` trước `tool_use`, giới hạn `temperature` trong đoạn `[0, 1]` và đảm bảo `budget_tokens < max_tokens`.
+     - Chạy `sanitizeToolPairs` và `neutralizeDegradedToolCalls` để xoá/sửa lịch sử gọi tool bị mồ côi do nén ngữ cảnh.
+     - Đặt các điểm dừng cache `ephemeral` dạng trượt trong giới hạn 4 điểm dừng của Anthropic.
    - **OpenAI Chat Completions** (`openai.go`):
-     - Translates unary and streaming `/v1/chat/completions`, `reasoning_effort`, enforces tool-call/result pairing (`sanitizeOpenAIMessages`), preserves explicit notices for non-image media/files, reads both `prompt_tokens_details.cached_tokens` and DeepSeek `prompt_cache_hit_tokens`, and emits streamed tool calls sorted by index.
+     - Dịch cả yêu cầu đơn lẻ lẫn streaming `/v1/chat/completions`, `reasoning_effort`, đảm bảo ghép cặp tool-call/result (`sanitizeOpenAIMessages`), giữ ghi chú rõ ràng cho media/tệp không phải ảnh, đọc cả `prompt_tokens_details.cached_tokens` lẫn `prompt_cache_hit_tokens` của DeepSeek và xuất các tool call streaming theo đúng thứ tự index.
    - **OpenAI Responses API & ChatGPT Subscription OAuth** (`responses.go`, `replay_cache.go`, `internal/auth/siwc.go`):
-     - Translates unary and streaming `/v1/responses` with `instructions`, `input` items, `reasoning.effort`, `prompt_cache_key`, and encrypted reasoning replay stored server-side in `ReplayCache` (emitting only `PlaceholderThoughtSignature` on the Gemini wire — see Section 4 below).
-     - For `chatgpt-oauth` (`auth.openai.com` PKCE + OIDC/JWKS verification), routes system prompts into a leading `developer` message, omits unsupported `max_output_tokens`, and refreshes tokens automatically with `0600` persistence.
+     - Dịch yêu cầu đơn lẻ và streaming `/v1/responses` với `instructions`, các mục `input`, `reasoning.effort`, `prompt_cache_key` và dữ liệu replay suy luận mã hoá được lưu phía server trong `ReplayCache` (chỉ phát `PlaceholderThoughtSignature` trên giao thức Gemini — xem Mục 4).
+     - Với `chatgpt-oauth` (`auth.openai.com` PKCE + xác minh OIDC/JWKS), đưa system prompt vào thông điệp `developer` mở đầu, bỏ qua trường `max_output_tokens` không được hỗ trợ và tự động làm mới token với quyền lưu tệp `0600`.
 
-### B. CloudCode & AICode Interception (`internal/server/cloudcode.go`)
+### B. Chặn & bổ sung CloudCode / AICode (`internal/server/cloudcode.go`)
 
-- Only three metadata endpoints are augmented so Antigravity displays MoonAGY models alongside native models without binary patching:
-  - `POST /v1internal:fetchAvailableModels` → `InjectMoonAGYModelsIntoCatalog` (sets `recommended: true` and pads catalog `maxTokens` with Antigravity's 40K host output reserve)
-  - `POST /v1internal:listExperiments` → `InjectOrchestratorRolesIntoExperiments` (injects MoonAGY models into both `orchestrators` and `executors`, respecting per-model `roles` filters)
+- Chỉ có ba endpoint metadata được bổ sung để Antigravity hiển thị mô hình AgyModel song song với mô hình gốc mà không cần patch binary:
+  - `POST /v1internal:fetchAvailableModels` → `InjectAgyModelModelsIntoCatalog` (đặt `recommended: true` và cộng thêm vùng dự trữ đầu ra 40K của Antigravity vào `maxTokens` danh mục)
+  - `POST /v1internal:listExperiments` → `InjectOrchestratorRolesIntoExperiments` (đưa mô hình AgyModel vào cả `orchestrators` và `executors`, tuân thủ bộ lọc `roles` của từng mô hình)
   - `GET /v1alpha:fetchConfig` (AICode Mendel) → `InjectOrchestratorRolesIntoAICodeConfig`
-- All other CloudCode/AICode traffic—including every prompt sent to native Google/Claude/GPT models—is forwarded via `handleUpstreamPassthrough` with the session's own OAuth headers. On `POST` `:generateContent`, `:streamGenerateContent`, and `:countTokens`, `sanitizeCloudCodeRequestBody` strips only legacy MoonAGY-synthetic `thoughtSignature` markers (fail-open; genuine native Google signatures and untouched bodies pass through byte-for-byte).
+- Toàn bộ lưu lượng CloudCode/AICode còn lại — bao gồm mọi prompt gửi tới mô hình Google/Claude/GPT gốc — được chuyển tiếp nguyên vẹn qua `handleUpstreamPassthrough` với header OAuth của chính phiên đó. Với `POST` `:generateContent`, `:streamGenerateContent` và `:countTokens`, `sanitizeCloudCodeRequestBody` chỉ loại bỏ các dấu vết `thoughtSignature` tổng hợp từ phiên bản AgyModel cũ (fail-open; chữ ký gốc của Google và payload không đổi được truyền qua nguyên vẹn từng byte).
 
-### B2. Three Integration Surfaces (`internal/antigravity/`)
+### B2. Ba bề mặt tích hợp (`internal/antigravity/`)
 
-Antigravity ships as three separate products; `ApplySync` enables all detected ones, and `RemoveSync` reverses only what moonagy owns:
+Antigravity có ba sản phẩm tách biệt; `ApplySync` kích hoạt tất cả bề mặt phát hiện được, còn `RemoveSync` chỉ hoàn tác đúng phần thuộc sở hữu của agymodel:
 
-| Surface | Mechanism | Files touched |
+| Bề mặt | Cơ chế | Tệp chịu tác động |
 |---|---|---|
-| **Desktop App 2.0** | Fail-safe shell env hook injects `CLOUD_CODE_URL` / `GOOGLE_GEMINI_BASE_URL` / `AICODE_ENDPOINT_URL` only when `ANTIGRAVITY_RESOLVING_ENVIRONMENT=1` and `/healthz` responds; scrubs them in child terminals | `env.sh` + login/interactive RC marker block (`envhook.go`) |
-| **CLI (`agy`)** | `customModelsConfig.customModels` entries with `gemini-api://http://127.0.0.1:<port>/models/<id>` names | `~/.gemini/antigravity-cli/settings.json` (`settings.go`) |
-| **Antigravity IDE** (VS Code-based editor) | Two documented user settings merged into the IDE `settings.json`: `jetski.cloudCodeUrl` → gateway (catalog + executor roles flow through the same CloudCode injection as App 2.0), and `codeiumDev.languageServerEnv` → `GEMINI_API_KEY=moonagy-local` + `GOOGLE_GEMINI_BASE_URL` so the IDE language server's `gemini-api://` client reaches the gateway | `~/.config/Antigravity IDE/User/settings.json` (Linux), `%APPDATA%\Antigravity IDE\User\settings.json` (Windows), `~/Library/Application Support/Antigravity IDE/User/settings.json` (macOS) (`idesettings.go`) |
+| **Desktop App 2.0** | Hook biến môi trường shell an toàn chỉ gán `CLOUD_CODE_URL` / `GOOGLE_GEMINI_BASE_URL` / `AICODE_ENDPOINT_URL` khi `ANTIGRAVITY_RESOLVING_ENVIRONMENT=1` và `/healthz` phản hồi; xoá chúng trong terminal con | `env.sh` + khối đánh dấu trong RC login/interactive (`envhook.go`) |
+| **CLI (`agy`)** | Các mục `customModelsConfig.customModels` với tên dạng `gemini-api://http://127.0.0.1:<port>/models/<id>` | `~/.gemini/antigravity-cli/settings.json` (`settings.go`) |
+| **Antigravity IDE** (trình soạn thảo nền VS Code) | Gộp hai cài đặt người dùng chuẩn vào `settings.json` của IDE: `jetski.cloudCodeUrl` → gateway (danh mục + vai trò executor đi qua cùng cơ chế chèn CloudCode như App 2.0), và `codeiumDev.languageServerEnv` → `GEMINI_API_KEY=agymodel-local` + `GOOGLE_GEMINI_BASE_URL` để client `gemini-api://` của language server gọi tới gateway | `~/.config/Antigravity IDE/User/settings.json` (Linux), `%APPDATA%\Antigravity IDE\User\settings.json` (Windows), `~/Library/Application Support/Antigravity IDE/User/settings.json` (macOS) (`idesettings.go`) |
 
-IDE sync safety rules: every unrelated settings key is preserved (JSONC comments/trailing commas are parsed, values round-tripped); a one-time `0600` `.moonagy.bak` backup is kept; a real user-provided `GEMINI_API_KEY` or non-loopback `GOOGLE_GEMINI_BASE_URL` is never overwritten or removed; an unparseable file is left byte-identical and reported. OAuth tokens live in the IDE's state database and are never read or written. Restart the IDE once after applying so the language server picks up the new endpoint and env.
+Quy tắc an toàn khi đồng bộ IDE: mọi khoá cài đặt không liên quan đều được giữ nguyên (phân tích được comment JSONC/dấu phẩy cuối và bảo toàn giá trị); tạo bản sao lưu `.agymodel.bak` quyền `0600` một lần duy nhất; không bao giờ ghi đè hoặc xoá `GEMINI_API_KEY` thật do người dùng thiết lập hay `GOOGLE_GEMINI_BASE_URL` không phải loopback; tệp không đọc được cú pháp sẽ được giữ nguyên từng byte và báo cáo lỗi. OAuth token nằm trong cơ sở dữ liệu trạng thái của IDE và không bao giờ bị đọc hay ghi. Cần khởi động lại IDE một lần sau khi áp dụng để language server nhận endpoint và biến môi trường mới.
 
-### C. Prompt Cache Behavior (what is and is not touched)
+### C. Cơ chế Prompt Cache (phần nào được can thiệp và phần nào không)
 
-There are three distinct "cache" concepts; moonagy only manages the third:
+Có ba khái niệm "cache" tách biệt; agymodel chỉ quản lý khái niệm thứ ba:
 
-1. **Native model prompt cache (Google/Claude/GPT via OAuth):** never touched. Native requests bypass the translator entirely (`handleUpstreamPassthrough`), so Google's server-side implicit caching and any client cache hints pass through byte-for-byte. moonagy writes no cache-disabling flags into `settings.json` or the desktop env hook.
-2. **HTTP `Cache-Control: no-cache` on SSE responses:** this is an HTTP transport header on streaming responses (`text/event-stream`) so intermediaries never buffer or replay a live stream. It has no effect on LLM prompt caching.
-3. **MoonAGY upstream prompt cache (`cache_control: ephemeral`):** for Anthropic Messages providers, the translator injects up to 4 sliding breakpoints (system, last tool, last two user turns) so multi-turn agent loops get prefix cache hits. Controlled by `routing.promptCacheControl` (default **on**). OpenAI-compatible providers use server-side automatic prefix caching; the gateway only reads `usage.prompt_tokens_details.cached_tokens` for telemetry.
+1. **Prompt cache của mô hình gốc (Google/Claude/GPT qua OAuth):** không bao giờ bị đụng tới. Yêu cầu tới mô hình gốc đi thẳng qua `handleUpstreamPassthrough` mà không qua bộ dịch giao thức, do đó cơ chế cache ngầm phía server Google và các gợi ý cache từ client đi qua nguyên vẹn từng byte. agymodel không ghi bất kỳ cờ tắt cache nào vào `settings.json` hay desktop env hook.
+2. **Header HTTP `Cache-Control: no-cache` trên phản hồi SSE:** đây là header tầng truyền tải HTTP cho phản hồi streaming (`text/event-stream`) nhằm ngăn thành phần trung gian đệm hoặc phát lại luồng trực tiếp, không liên quan đến prompt cache của LLM.
+3. **Prompt cache upstream của AgyModel (`cache_control: ephemeral`):** với nhà cung cấp Anthropic Messages, bộ dịch chèn tối đa 4 điểm dừng trượt (system, tool cuối cùng, hai lượt user cuối cùng) để các vòng lặp agent nhiều lượt đạt tỉ lệ trúng prefix cache cao. Tuỳ chọn này được điều khiển qua `routing.promptCacheControl` (mặc định **bật**). Các nhà cung cấp chuẩn OpenAI dùng cơ chế tự động cache tiền tố phía server; gateway chỉ đọc `usage.prompt_tokens_details.cached_tokens` để thống kê.
 
-**Background guard and cache:** when a request is classified as a background utility call (title generation, `/compact` summary), it is routed to `BackgroundModel` at `minimal` effort and translated with `SkipCache: true` — no `cache_control` breakpoints are emitted for that one request. Rationale: utility prompts are one-shot and share no prefix with the main conversation; writing an ephemeral cache entry for them would cost a cache-write premium (Anthropic charges ~1.25× for cache creation) with zero chance of a later hit, and would occupy one of the 4 breakpoint slots. This never applies to interactive turns: the guard requires no tools/media, ≤4000 approx input tokens, and an explicit utility hint (or the `flash_lite` tier). The main conversation's cache breakpoints are unaffected.
-
----
-
-## 2. Antigravity Plugin & MoonAGY Studio (`plugin/`)
-
-The bundled Antigravity plugin gives you an all-in-one **MoonAGY Studio** control plane directly inside Antigravity IDE alongside agent observability tools:
-- **MoonAGY Studio Sidecar (`plugin/sidecars/moonagy_studio/`)**: host-themed 3-tab UI tailored for the Antigravity side pane (`Models`, `Connect`, `More` → `Usage` / `Activity` / `Routing` / `Integration`) — configure any custom provider and API dialect (`anthropic-messages`, `openai-compatible`, `openai-responses`, or ChatGPT OAuth), toggle models with immediate sync, manage custom headers & thinking parameters behind progressive disclosure, tune guardrails, sync `settings.json`, and monitor live telemetry without opening an external browser.
-- **MCP Server (`plugin/mcp_config.json`)**: exposes read-only tools `moonagy_status`, `moonagy_stats`, and `moonagy_routes` for agents.
-- **No lifecycle hooks**: plugin versions ≤ 1.0.0 shipped a `SessionStart` status-banner hook, but the Antigravity IDE language server (2.5.x) panics (`type mismatch: cannot convert string to message` in its proto scrubber) when a hook returns an `injectSteps` payload — killing the chat session ("Failed to fetch"). The plugin no longer registers any hooks; `install-plugin` removes stale `hooks.json` from older installs, and `moonagy hook session-start` is a `{}` no-op for backward compatibility. Status lives in the Studio UI and MCP tools.
+**Lọc tác vụ nền và cache:** khi một yêu cầu được phân loại là tác vụ nền (tạo tiêu đề, tóm tắt `/compact`), hệ thống định tuyến tới `BackgroundModel` ở mức effort `minimal` và dịch với cờ `SkipCache: true` — không phát sinh điểm dừng `cache_control` cho yêu cầu đó. Lý do: prompt tiện ích chỉ chạy một lần và không chia sẻ tiền tố với hội thoại chính; tạo mục cache tạm cho chúng sẽ tốn thêm phí ghi cache (Anthropic tính khoảng ~1,25× cho cache creation) mà không có khả năng trúng lại, đồng thời chiếm mất một trong 4 vị trí điểm dừng. Cơ chế này không bao giờ áp dụng cho lượt tương tác chính: bộ lọc yêu cầu không có tool/media, ≤4000 token đầu vào ước tính và có dấu hiệu tác vụ nền rõ ràng (hoặc tầng `flash_lite`). Các điểm dừng cache của hội thoại chính hoàn toàn không bị ảnh hưởng.
 
 ---
 
-## 3. Security Model
+## 2. Antigravity Plugin & AgyModel Studio (`plugin/`)
 
-| Layer | Control | Implementation |
+Plugin Antigravity đi kèm cung cấp giao diện điều khiển **AgyModel Studio** tích hợp sẵn ngay trong Antigravity IDE cùng bộ công cụ giám sát cho agent:
+- **AgyModel Studio Sidecar (`plugin/sidecars/agymodel_studio/`)**: giao diện đồng bộ theme gốc thiết kế riêng cho khung phụ Antigravity (`Mô hình`, `Sử dụng`, `Kết nối`, `Proxy`, `Thêm` → `Hoạt động` / `Định tuyến` / `Tích hợp`, `Nâng cao`) — hỗ trợ cấu hình mọi nhà cung cấp tuỳ chỉnh và chuẩn API (`anthropic-messages`, `openai-compatible`, `openai-responses` hoặc ChatGPT OAuth), bật/tắt mô hình đồng bộ ngay, quản lý header tuỳ chỉnh và tham số suy luận gọn trong khối mở rộng, tinh chỉnh giới hạn an toàn, đồng bộ `settings.json` và theo dõi telemetry trực tiếp mà không cần mở trình duyệt ngoài.
+- **MCP Server (`plugin/mcp_config.json`)**: cung cấp các công cụ chỉ đọc `agymodel_status`, `agymodel_stats` và `agymodel_routes` cho agent.
+- **Không dùng lifecycle hook**: các phiên bản plugin ≤ 1.0.0 từng đi kèm hook banner trạng thái `SessionStart`, nhưng language server của Antigravity IDE (2.5.x) gặp lỗi panic (`type mismatch: cannot convert string to message` trong bộ lọc proto) khi hook trả về payload `injectSteps` — làm ngắt phiên chat ("Failed to fetch"). Plugin hiện không đăng ký hook nào; `install-plugin` tự dọn `hooks.json` cũ còn sót lại, còn `agymodel hook session-start` chỉ trả `{}` để tương thích ngược. Mọi thông tin trạng thái đều hiển thị qua Studio UI và các công cụ MCP.
+
+---
+
+## 3. Mô hình Bảo mật
+
+| Tầng | Biện pháp kiểm soát | Cài đặt mã nguồn |
 |---|---|---|
-| Network Bind | Loopback-only (`127.0.0.1`, `localhost`, `::1`); `0.0.0.0` rejected on both `Save()` and `Load()` | `internal/config/validate.go`, `store.go` |
-| Admin API (`/api/v1/*`) | Loopback `Host` validation (DNS rebinding defense), `Sec-Fetch-Site: cross-site` block, `Origin` allowlist, JSON `Content-Type` check on mutations, `POST` required on state-changing routes | `internal/server/api.go`, `server.go` |
-| Outbound SSRF | Remote URLs require `https://`; cloud metadata / link-local hosts blocked; `CheckRedirect` re-validates every hop, blocks pivots to loopback/private IPs, and strips credentials cross-host | `internal/config/validate.go`, `server.go` |
-| Secret Hygiene | `SecretString` masks API keys; `ProviderConfig.MarshalJSON` masks all `CustomHeaders`; `0600` vault in `0700` dir with atomic writes and symlink rejection | `internal/config/secret.go`, `types.go`, `store.go` |
-| Telemetry Privacy | Prompts are never persisted; `sanitizeTelemetryError` redacts/strips upstream HTTP 4xx/5xx body echoes before saving `metrics.json` | `internal/server/proxy.go`, `internal/telemetry/store.go` |
+| Ràng buộc mạng | Chỉ lắng nghe loopback (`127.0.0.1`, `localhost`, `::1`); từ chối `0.0.0.0` ở cả `Save()` lẫn `Load()` | `internal/config/validate.go`, `store.go` |
+| Admin API (`/api/v1/*`) | Xác thực header `Host` loopback (chống DNS rebinding), chặn `Sec-Fetch-Site: cross-site`, danh sách cho phép `Origin`, kiểm tra `Content-Type` JSON với thao tác ghi, bắt buộc `POST` cho các route thay đổi trạng thái | `internal/server/api.go`, `server.go` |
+| Chống SSRF đầu ra | URL từ xa bắt buộc dùng `https://`; chặn cloud metadata / địa chỉ link-local; `CheckRedirect` kiểm tra lại từng bước chuyển hướng, chặn chuyển về loopback/IP nội bộ và xoá thông tin xác thực khi đổi host | `internal/config/validate.go`, `server.go` |
+| Bảo vệ secret | `SecretString` che ẩn API key; `ProviderConfig.MarshalJSON` che ẩn toàn bộ `CustomHeaders`; kho lưu quyền `0600` trong thư mục `0700` với ghi nguyên tử (atomic write) và từ chối symlink | `internal/config/secret.go`, `types.go`, `store.go` |
+| Quyền riêng tư Telemetry | Không bao giờ lưu nội dung prompt; `sanitizeTelemetryError` lọc/che phần phản hồi lỗi HTTP 4xx/5xx từ upstream trước khi ghi `metrics.json` | `internal/server/proxy.go`, `internal/telemetry/store.go` |
 
 ---
 
-## 4. Lessons Learned & Protocol Invariants
+## 4. Bài học thực tế & Bất biến giao thức
 
-Hard-won invariants from production debugging in Antigravity Orchestrator/Executor and mixed native + MoonAGY sessions. Do not regress these when touching `internal/protocol/` or `internal/server/`:
+Các bất biến đúc kết từ quá trình gỡ lỗi thực tế trên Antigravity Orchestrator/Executor và các phiên kết hợp mô hình gốc + AgyModel. Không được làm thoái lui các nguyên tắc này khi chỉnh sửa `internal/protocol/` hoặc `internal/server/`:
 
-### 1. Never emit MoonAGY-synthetic `thoughtSignature` blobs on the Gemini wire
-- **Incident:** Embedding provider replay data (`agy-openai-reasoning-v1:`, `agy-anthropic-sig-v1:`, `agy-raw-sig-v1:`) inside Gemini `Part.thoughtSignature` worked while staying on the same MoonAGY model, but poisoned the conversation transcript as soon as Antigravity switched back to a native Gemini model (e.g., Plan → Execution → Plan review in **Orchestrator (Neon) + GPT-6-Luna Executor** mode, or manual model switch). Google (`generativelanguage.googleapis.com` / Cloud Code) rejects any foreign opaque signature with `HTTP 400 INVALID_THOUGHT_SIGNATURE ("Corrupted thought signature.")`.
-- **Invariant:**
-  - Every `thoughtSignature` emitted on the Gemini wire MUST be valid standard base64 (Antigravity's Go protobuf client unmarshals `Part.thoughtSignature` into `[]byte` and fails with `illegal base64 data` on raw strings like `"skip_thought_signature_validator"`). Use `protocol.PlaceholderThoughtSignature` (`"c2tpcF90aG91Z2h0X3NpZ25hdHVyZV92YWxpZGF0b3I="`).
-  - Never smuggle provider-specific replay blobs through `Part.thoughtSignature` on outgoing Gemini responses. Store replay data server-side in the bounded, TTL-expiring, thread-safe in-memory `ReplayCache` (`internal/protocol/replay_cache.go`; zero disk persistence).
-  - For OpenAI Responses (`internal/protocol/responses.go`), cache replay prefixes only for official OpenAI endpoints when the prefix is non-empty and every `reasoning` item carries non-empty `encrypted_content` (`canReplayResponsesPrefix`).
-  - Keep `sanitizeCloudCodeRequestBody` (`internal/server/cloudcode.go`) as defense-in-depth for legacy transcripts that still carry old MoonAGY-synthetic markers: match ONLY `protocol.IsMoonAGYSyntheticThoughtSignature(sig)` (replace with `PlaceholderThoughtSignature` on `functionCall`/`function_call`, delete on thinking/other parts), fail open on parse/gzip errors, and never mutate genuine native Google signatures. Note that this passthrough sanitizer only sees native Gemini traffic when the Desktop Hook (`CLOUD_CODE_URL`) or IDE `jetski.cloudCodeUrl` routes native requests through `moonagy`, so keeping emitted wire signatures clean at the source is the primary guarantee.
+### 1. Không bao giờ phát sinh chuỗi `thoughtSignature` tổng hợp của AgyModel trên giao thức Gemini
+- **Sự cố:** Việc nhúng dữ liệu replay của nhà cung cấp (`agy-openai-reasoning-v1:`, `agy-anthropic-sig-v1:`, `agy-raw-sig-v1:`) vào trường `Part.thoughtSignature` của Gemini hoạt động ổn khi chỉ dùng một mô hình AgyModel, nhưng lập tức làm hỏng lịch sử hội thoại ngay khi Antigravity chuyển về mô hình Gemini gốc (ví dụ chu trình Plan → Execution → Plan review trong chế độ **Orchestrator (Neon) + GPT-6-Luna Executor**, hoặc đổi mô hình thủ công). Google (`generativelanguage.googleapis.com` / Cloud Code) từ chối mọi chữ ký lạ với lỗi `HTTP 400 INVALID_THOUGHT_SIGNATURE ("Corrupted thought signature.")`.
+- **Bất biến:**
+  - Mọi `thoughtSignature` phát ra trên giao thức Gemini BẮT BUỘC phải là chuỗi base64 chuẩn hợp lệ (client Go protobuf của Antigravity giải mã `Part.thoughtSignature` vào `[]byte` và sẽ lỗi `illegal base64 data` với chuỗi thô như `"skip_thought_signature_validator"`). Luôn sử dụng `protocol.PlaceholderThoughtSignature` (`"c2tpcF90aG91Z2h0X3NpZ25hdHVyZV92YWxpZGF0b3I="`).
+  - Không bao giờ gài dữ liệu replay đặc thù của nhà cung cấp vào `Part.thoughtSignature` trên phản hồi Gemini đầu ra. Lưu trữ dữ liệu replay phía server trong `ReplayCache` trong RAM có giới hạn, tự hết hạn theo TTL và an toàn đa luồng (`internal/protocol/replay_cache.go`; không ghi đĩa).
+  - Với OpenAI Responses (`internal/protocol/responses.go`), chỉ cache tiền tố replay cho endpoint chính thức của OpenAI khi tiền tố không rỗng và mọi mục `reasoning` đều có `encrypted_content` không rỗng (`canReplayResponsesPrefix`).
+  - Duy trì `sanitizeCloudCodeRequestBody` (`internal/server/cloudcode.go`) như lớp phòng vệ chiều sâu cho các hội thoại cũ còn sót dấu vết tổng hợp của AgyModel: chỉ khớp `protocol.IsAgyModelSyntheticThoughtSignature(sig)` (thay bằng `PlaceholderThoughtSignature` trên `functionCall`/`function_call`, xoá trên phần thinking/khác), fail-open khi gặp lỗi parse/gzip và không bao giờ thay đổi chữ ký gốc của Google. Lưu ý bộ lọc passthrough này chỉ nhìn thấy lưu lượng Gemini gốc khi Desktop Hook (`CLOUD_CODE_URL`) hoặc `jetski.cloudCodeUrl` của IDE định tuyến yêu cầu gốc qua `agymodel`, nên giữ sạch chữ ký ngay từ nguồn phát vẫn là bảo đảm cốt lõi.
 
-### 2. Avoid identical consecutive tool-call polling loops against strict upstreams
-- **Incident:** Anthropic-compatible upstreams such as Qwen reject repeated consecutive rounds containing the exact same tool call name and arguments with `HTTP 400: Repetitive tool calls detected in the conversation history`.
-- **Invariant:** When building agent workflows or diagnostics on top of `moonagy`, avoid polling with identical commands in tight loops; consolidate checks or wait reactively for completion notifications.
+### 2. Tránh vòng lặp polling gọi tool giống hệt nhau liên tiếp tới upstream nghiêm ngặt
+- **Sự cố:** Các upstream tương thích Anthropic như Qwen từ chối nhiều lượt liên tiếp gọi cùng tên tool và tham số giống hệt nhau với lỗi `HTTP 400: Repetitive tool calls detected in the conversation history`.
+- **Bất biến:** Khi xây dựng workflow agent hoặc chẩn đoán trên nền `agymodel`, cần tránh vòng lặp polling bằng cùng một lệnh; hãy gộp bước kiểm tra hoặc chờ thông báo hoàn tất theo cơ chế phản ứng (reactive).
 
-### 3. Report real sync disk changes (`settingsChanged`) instead of guessing restart requirements
-- **Lesson:** Telling users to restart Antigravity on every config save or showing a permanent green "Ready" banner creates friction and fatigue. `ApplySync` (`internal/antigravity/settings.go`) compares bytes before writing CLI/IDE settings and desktop hook files so `SyncStatus.SettingsChanged` is `true` only when on-disk integration files actually changed — letting MoonAGY Studio show a quiet header when healthy and surface a dismissible restart hint only when needed.
+### 3. Báo cáo đúng thay đổi thực tế trên đĩa (`settingsChanged`) thay vì đoán yêu cầu khởi động lại
+- **Bài học:** Thông báo yêu cầu khởi động lại Antigravity sau mỗi lần lưu cấu hình hoặc hiển thị cố định banner xanh "Ready" gây phiền toái cho người dùng. `ApplySync` (`internal/antigravity/settings.go`) so sánh từng byte trước khi ghi tệp cài đặt CLI/IDE và desktop hook để `SyncStatus.SettingsChanged` chỉ bằng `true` khi tệp tích hợp trên đĩa thực sự thay đổi — nhờ đó AgyModel Studio giữ thanh tiêu đề gọn nhẹ khi hệ thống khoẻ mạnh và chỉ hiện gợi ý khởi động lại (có thể đóng) khi thực sự cần.

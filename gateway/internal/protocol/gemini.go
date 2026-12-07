@@ -25,9 +25,9 @@ func IsPlaceholderThoughtSignature(sig string) bool {
 	return s == "" || s == PlaceholderThoughtSignature || s == rawPlaceholderThoughtSignature
 }
 
-// IsMoonAGYSyntheticThoughtSignature reports signatures encoded by this bridge,
+// IsAgyModelSyntheticThoughtSignature reports signatures encoded by this bridge,
 // which are not valid native Gemini thought signatures.
-func IsMoonAGYSyntheticThoughtSignature(sig string) bool {
+func IsAgyModelSyntheticThoughtSignature(sig string) bool {
 	decoded, err := base64.StdEncoding.DecodeString(strings.TrimSpace(sig))
 	if err != nil {
 		return false

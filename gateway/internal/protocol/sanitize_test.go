@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"moonagy/internal/config"
+	"agymodel/internal/config"
 )
 
 // Reproduces the context-summarization failure: a functionResponse whose
@@ -151,7 +151,7 @@ func TestParametersJsonSchemaAndModelRoleFunctionResponse(t *testing.T) {
 			{Role: "user", Parts: []GeminiPart{{Text: "Read go.mod"}}},
 			{Role: "model", Parts: []GeminiPart{{FunctionCall: &GeminiFunctionCall{ID: "call_1", Name: "read_file", Args: map[string]any{"Path": "go.mod"}}}}},
 			// Antigravity sends functionResponse under role="model"; must translate to role="user"
-			{Role: "model", Parts: []GeminiPart{{FunctionResponse: &GeminiFunctionResponse{ID: "call_1", Name: "read_file", Response: map[string]any{"output": "module moonagy"}}}}},
+			{Role: "model", Parts: []GeminiPart{{FunctionResponse: &GeminiFunctionResponse{ID: "call_1", Name: "read_file", Response: map[string]any{"output": "module agymodel"}}}}},
 		},
 	}
 

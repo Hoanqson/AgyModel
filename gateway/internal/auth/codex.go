@@ -348,7 +348,7 @@ func (m *SIWCManager) ImportCodexAuthFile(path string) (AccountSummary, error) {
 	}
 	if strings.TrimSpace(accessToken) == "" {
 		if strings.TrimSpace(doc.OpenAIAPIKey) != "" {
-			return AccountSummary{}, errors.New("found API key mode in ~/.codex/auth.json (no ChatGPT OAuth tokens); click Sign in (Codex OAuth) instead, or add the key via `moonagy add-provider --preset openai-responses --api-key-env OPENAI_API_KEY --sync`")
+			return AccountSummary{}, errors.New("found API key mode in ~/.codex/auth.json (no ChatGPT OAuth tokens); click Sign in (Codex OAuth) instead, or add the key via `agymodel add-provider --preset openai-responses --api-key-env OPENAI_API_KEY --sync`")
 		}
 		return AccountSummary{}, errors.New("no ChatGPT OAuth access token in Codex auth file; run `codex login` first or use Sign in (Codex OAuth)")
 	}

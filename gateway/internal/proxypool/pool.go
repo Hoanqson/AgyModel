@@ -384,7 +384,7 @@ func (p *Pool) Test(ctx context.Context, rawURL string) (Health, error) {
 		if err != nil {
 			return Health{}, err
 		}
-		req.Header.Set("User-Agent", "moonagy-proxy-probe/1")
+		req.Header.Set("User-Agent", "agymodel-proxy-probe/1")
 		resp, err := client.Do(req)
 		if err != nil {
 			lastErr = err

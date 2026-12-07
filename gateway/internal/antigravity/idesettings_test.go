@@ -7,7 +7,7 @@ import (
 	"runtime"
 	"testing"
 
-	"moonagy/internal/config"
+	"agymodel/internal/config"
 )
 
 func ideTestConfig(t *testing.T, settingsPath string) config.Config {
@@ -76,11 +76,11 @@ func TestIDESettingsApplyPreservesSecretsAndKeys(t *testing.T) {
 	}
 
 	// Backup must contain the original bytes (with the secret) at 0600.
-	bak, err := os.ReadFile(path + ".moonagy.bak")
+	bak, err := os.ReadFile(path + ".agymodel.bak")
 	if err != nil || string(bak) != initial {
 		t.Fatalf("backup mismatch: %v", err)
 	}
-	if info, err := os.Stat(path + ".moonagy.bak"); err == nil && runtime.GOOS != "windows" && info.Mode().Perm() != 0o600 {
+	if info, err := os.Stat(path + ".agymodel.bak"); err == nil && runtime.GOOS != "windows" && info.Mode().Perm() != 0o600 {
 		t.Fatalf("backup perms = %v, want 0600", info.Mode().Perm())
 	}
 

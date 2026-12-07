@@ -32,7 +32,7 @@ jobs:
         run: go test -race -count=1 ./...
       - name: JS syntax
         run: |
-          node --check plugin/sidecars/moonagy_studio/main.mjs
+          node --check plugin/sidecars/agymodel_studio/main.mjs
       - name: Shell syntax
         if: runner.os != 'Windows'
         run: |

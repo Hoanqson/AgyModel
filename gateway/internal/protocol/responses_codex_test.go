@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"moonagy/internal/config"
+	"agymodel/internal/config"
 )
 
 func codexTestOptions() ResponsesOptions {
@@ -21,7 +21,7 @@ func codexTestOptions() ResponsesOptions {
 			},
 			Stream:         false, // must be forced to true for the Codex backend
 			PromptCache:    true,
-			PromptCacheKey: "moonagy-codex-1",
+			PromptCacheKey: "agymodel-codex-1",
 		},
 		OfficialOpenAI: true,
 		CodexBackend:   true,
@@ -80,7 +80,7 @@ func TestGeminiToResponsesCodexBackend(t *testing.T) {
 	if len(out.Include) == 0 || out.Include[0] != "reasoning.encrypted_content" {
 		t.Fatalf("include: %v", out.Include)
 	}
-	if out.PromptCacheKey != "moonagy-codex-1" {
+	if out.PromptCacheKey != "agymodel-codex-1" {
 		t.Fatalf("prompt_cache_key: %q", out.PromptCacheKey)
 	}
 

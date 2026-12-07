@@ -15,11 +15,11 @@ import (
 	"testing"
 	"time"
 
-	"moonagy/internal/auth"
-	"moonagy/internal/config"
-	"moonagy/internal/protocol"
-	"moonagy/internal/router"
-	"moonagy/internal/telemetry"
+	"agymodel/internal/auth"
+	"agymodel/internal/config"
+	"agymodel/internal/protocol"
+	"agymodel/internal/router"
+	"agymodel/internal/telemetry"
 )
 
 // codexSSE writes a minimal completed Codex SSE stream with the given text.

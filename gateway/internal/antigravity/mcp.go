@@ -31,7 +31,7 @@ type rpcError struct {
 }
 
 // RunMCPServer implements a minimal, zero-dependency stdio MCP server exposing
-// moonagy telemetry and routing tools to Antigravity agents.
+// agymodel telemetry and routing tools to Antigravity agents.
 func RunMCPServer(gatewayBaseURL string) error {
 	gatewayBaseURL = strings.TrimRight(gatewayBaseURL, "/")
 	client := &http.Client{Timeout: 4 * time.Second}
@@ -67,7 +67,7 @@ func RunMCPServer(gatewayBaseURL string) error {
 					"tools": map[string]any{},
 				},
 				"serverInfo": map[string]any{
-					"name":    "moonagy-telemetry",
+					"name":    "agymodel-telemetry",
 					"version": "1.0.0",
 				},
 			}
@@ -76,17 +76,17 @@ func RunMCPServer(gatewayBaseURL string) error {
 			resp.Result = map[string]any{
 				"tools": []map[string]any{
 					{
-						"name":        "moonagy_status",
-						"description": "Get live status, active providers, model routing, and circuit breaker health of moonagy.",
+						"name":        "agymodel_status",
+						"description": "Get live status, active providers, model routing, and circuit breaker health of agymodel.",
 						"inputSchema": map[string]any{"type": "object", "properties": map[string]any{}},
 					},
 					{
-						"name":        "moonagy_stats",
-						"description": "Get token usage, cache hit rate, average latency, and per-model breakdown from moonagy.",
+						"name":        "agymodel_stats",
+						"description": "Get token usage, cache hit rate, average latency, and per-model breakdown from agymodel.",
 						"inputSchema": map[string]any{"type": "object", "properties": map[string]any{}},
 					},
 					{
-						"name":        "moonagy_routes",
+						"name":        "agymodel_routes",
 						"description": "Inspect tier mapping (flash/pro), background guard, multimodal auto-routing, and fallback order.",
 						"inputSchema": map[string]any{"type": "object", "properties": map[string]any{}},
 					},
@@ -125,7 +125,7 @@ func handleMCPTool(client *http.Client, baseURL, name string) (string, bool) {
 	endpoint := baseURL + "/api/v1/overview"
 	res, err := client.Get(endpoint)
 	if err != nil {
-		return fmt.Sprintf("moonagy gateway not reachable at %s: %v. Start it with `moonagy serve`.", baseURL, err), true
+		return fmt.Sprintf("agymodel gateway not reachable at %s: %v. Start it with `agymodel serve`.", baseURL, err), true
 	}
 	defer res.Body.Close()
 	body, err := io.ReadAll(io.LimitReader(res.Body, 1<<20))
@@ -142,7 +142,7 @@ func handleMCPTool(client *http.Client, baseURL, name string) (string, bool) {
 	}
 
 	switch name {
-	case "moonagy_status":
+	case "agymodel_status":
 		compact := map[string]any{
 			"gateway":  baseURL,
 			"health":   parsed["health"],
@@ -152,10 +152,10 @@ func handleMCPTool(client *http.Client, baseURL, name string) (string, bool) {
 		}
 		b, _ := json.MarshalIndent(compact, "", "  ")
 		return string(b), false
-	case "moonagy_stats":
+	case "agymodel_stats":
 		b, _ := json.MarshalIndent(parsed["summary"], "", "  ")
 		return string(b), false
-	case "moonagy_routes":
+	case "agymodel_routes":
 		compact := map[string]any{
 			"routing":    parsed["routing"],
 			"guardrails": parsed["guardrails"],
@@ -216,7 +216,7 @@ func RunPreToolUseHook() {
 		if reason := detectInteractiveHangRisk(cmdLine); reason != "" {
 			_ = json.NewEncoder(os.Stdout).Encode(map[string]any{
 				"decision": "ask",
-				"reason":   "[moonagy PreToolUse guard] " + reason,
+				"reason":   "[agymodel PreToolUse guard] " + reason,
 			})
 			return
 		}

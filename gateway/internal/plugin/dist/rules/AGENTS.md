@@ -1,7 +1,7 @@
-# moonagy Agent Guidelines
+# Hướng dẫn Agent cho agymodel
 
-When the user asks about `moonagy` gateway health, cache hit rate, latency, or active model routing, prefer the read-only MCP tools `moonagy_status`, `moonagy_stats`, and `moonagy_routes` (or direct them to the **MoonAGY Studio** sidecar panel).
+Khi người dùng hỏi về trạng thái hoạt động của gateway `agymodel`, tỉ lệ trúng cache, độ trễ hoặc cấu hình định tuyến mô hình hiện tại, hãy ưu tiên sử dụng các công cụ MCP chỉ đọc `agymodel_status`, `agymodel_stats` và `agymodel_routes` (hoặc hướng dẫn người dùng mở bảng điều khiển sidecar **AgyModel Studio**).
 
-When automating provider setup or diagnostics via CLI, prefer non-interactive flags (`moonagy doctor --json`, `moonagy detect-local --add --sync --json`, `moonagy add-provider --api-key-env ... --sync --json`, `moonagy test-tools --json`). Never echo raw API keys in logs or replies.
+Khi tự động hoá việc thiết lập nhà cung cấp hoặc chẩn đoán qua CLI, hãy ưu tiên các cờ không tương tác (`agymodel doctor --json`, `agymodel detect-local --add --sync --json`, `agymodel add-provider --api-key-env ... --sync --json`, `agymodel test-tools --json`). Không bao giờ in API key gốc ra log hoặc câu trả lời.
 
-Do not claim to be a specific model or persona unless explicitly verified from the active session settings.
+Không tự nhận là một mô hình hay vai trò cụ thể trừ khi đã xác minh rõ từ cấu hình phiên hiện tại.

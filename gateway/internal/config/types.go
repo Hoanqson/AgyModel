@@ -208,12 +208,12 @@ type GuardrailConfig struct {
 type AntigravityConfig struct {
 	SettingsPath      string `json:"settingsPath"`              // Default: ~/.gemini/antigravity-cli/settings.json
 	IDESettingsPath   string `json:"ideSettingsPath,omitempty"` // Antigravity IDE user settings.json (auto-detected when empty)
-	ExposeTierAliases bool   `json:"exposeTierAliases"`         // Also register moonagy-fast / moonagy-pro smart aliases
-	ModelPrefix       string `json:"modelPrefix"`               // Prefix in Antigravity model picker, e.g., "moonagy/"
+	ExposeTierAliases bool   `json:"exposeTierAliases"`         // Also register agymodel-fast / agymodel-pro smart aliases
+	ModelPrefix       string `json:"modelPrefix"`               // Prefix in Antigravity model picker, e.g., "agymodel/"
 	// UnlockOrchestrator injects Antigravity's tier-gated "Orchestrator" mode
 	// selector (gemini-pro-orchestrator) into the model catalog so accounts
 	// whose catalog lacks it (e.g., free tiers) can use Orchestrator/Executor
-	// with MoonAGY models. Opt-in; off by default. When on, MoonAGY models also lead
+	// with AgyModel models. Opt-in; off by default. When on, AgyModel models also lead
 	// the orchestrator/executor role lists so they become the silent defaults.
 	UnlockOrchestrator bool     `json:"unlockOrchestrator"`
 	SyncedModels       []string `json:"syncedModels,omitempty"`

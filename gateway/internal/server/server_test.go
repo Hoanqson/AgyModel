@@ -11,9 +11,9 @@ import (
 	"strings"
 	"testing"
 
-	"moonagy/internal/config"
-	"moonagy/internal/protocol"
-	"moonagy/internal/telemetry"
+	"agymodel/internal/config"
+	"agymodel/internal/protocol"
+	"agymodel/internal/telemetry"
 )
 
 func isolateServerTestUserEnv(t *testing.T, home string) {
@@ -23,7 +23,7 @@ func isolateServerTestUserEnv(t *testing.T, home string) {
 	t.Setenv("APPDATA", filepath.Join(home, "AppData", "Roaming"))
 	t.Setenv("LOCALAPPDATA", filepath.Join(home, "AppData", "Local"))
 	t.Setenv("XDG_CONFIG_HOME", filepath.Join(home, ".config"))
-	t.Setenv("MOONAGY_CONFIG_DIR", filepath.Join(home, ".config", "moonagy"))
+	t.Setenv("AGYMODEL_CONFIG_DIR", filepath.Join(home, ".config", "agymodel"))
 	t.Setenv("SHELL", "/bin/sh")
 	t.Setenv("ZDOTDIR", "")
 }
@@ -67,7 +67,7 @@ func TestEndToEndGeminiToAnthropicProxyAndUI(t *testing.T) {
 	}))
 	defer mockUpstream.Close()
 
-	// 2. Configure moonagy server pointing to mock loopback upstream
+	// 2. Configure agymodel server pointing to mock loopback upstream
 	dir := t.TempDir()
 	store, err := config.NewStore(filepath.Join(dir, "config.json"))
 	if err != nil {
@@ -126,7 +126,7 @@ func TestEndToEndGeminiToAnthropicProxyAndUI(t *testing.T) {
 
 	// 3. Test SSE streaming request targeting flash -> routes to MiniMax-M3.1-Flash
 	reqBody := `{"contents":[{"role":"user","parts":[{"text":"hi"}]}]}`
-	res, err := http.Post(ts.URL+"/v1beta/models/moonagy-fast:streamGenerateContent?alt=sse", "application/json", strings.NewReader(reqBody))
+	res, err := http.Post(ts.URL+"/v1beta/models/agymodel-fast:streamGenerateContent?alt=sse", "application/json", strings.NewReader(reqBody))
 	if err != nil {
 		t.Fatalf("SSE post: %v", err)
 	}
@@ -148,8 +148,8 @@ func TestEndToEndGeminiToAnthropicProxyAndUI(t *testing.T) {
 	var gResp protocol.GeminiResponse
 	_ = json.NewDecoder(res2.Body).Decode(&gResp)
 	res2.Body.Close()
-	if res2.Header.Get("X-MoonAGY-Route") != "multimodal-reroute" || res2.Header.Get("X-MoonAGY-Model") != "qwen4-max" {
-		t.Fatalf("expected multimodal reroute to qwen4-max, got headers route=%s model=%s", res2.Header.Get("X-MoonAGY-Route"), res2.Header.Get("X-MoonAGY-Model"))
+	if res2.Header.Get("X-AgyModel-Route") != "multimodal-reroute" || res2.Header.Get("X-AgyModel-Model") != "qwen4-max" {
+		t.Fatalf("expected multimodal reroute to qwen4-max, got headers route=%s model=%s", res2.Header.Get("X-AgyModel-Route"), res2.Header.Get("X-AgyModel-Model"))
 	}
 
 	// 5. Verify Admin API never leaks raw API keys and blocks cross-origin CSRF
@@ -182,7 +182,7 @@ func TestEndToEndGeminiToAnthropicProxyAndUI(t *testing.T) {
 	}
 	rootBody, _ := io.ReadAll(rootRes.Body)
 	rootRes.Body.Close()
-	if !strings.Contains(string(rootBody), "moonagy") {
+	if !strings.Contains(string(rootBody), "agymodel") {
 		t.Fatalf("expected service JSON on /, got %s", rootBody)
 	}
 	uiRes, err := http.Get(ts.URL + "/ui/")
@@ -349,7 +349,7 @@ func TestDiscoverModelsDraftProbeAndSyncSave(t *testing.T) {
 	}))
 	defer mockAPI.Close()
 
-	store, err := config.NewStore(filepath.Join(home, ".config", "moonagy", "config.json"))
+	store, err := config.NewStore(filepath.Join(home, ".config", "agymodel", "config.json"))
 	if err != nil {
 		t.Fatalf("NewStore: %v", err)
 	}
@@ -581,7 +581,7 @@ func TestSyncEndpointsExposeSettingsChanged(t *testing.T) {
 		t.Fatalf("write initial IDE settings: %v", err)
 	}
 
-	store, err := config.NewStore(filepath.Join(home, ".config", "moonagy", "config.json"))
+	store, err := config.NewStore(filepath.Join(home, ".config", "agymodel", "config.json"))
 	if err != nil {
 		t.Fatalf("NewStore: %v", err)
 	}

@@ -11,8 +11,8 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"moonagy/internal/config"
-	"moonagy/internal/telemetry"
+	"agymodel/internal/config"
+	"agymodel/internal/telemetry"
 )
 
 // newProxyTestServer builds a Server backed by a temp config vault.

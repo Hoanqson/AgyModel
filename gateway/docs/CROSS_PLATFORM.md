@@ -1,87 +1,87 @@
-# Cross-Platform Guide (Linux / macOS / Windows)
+# Hướng dẫn đa nền tảng (Linux / macOS / Windows)
 
-## Default Paths by OS
+## Đường dẫn mặc định theo hệ điều hành
 
-| Component | Linux | macOS | Windows |
+| Thành phần | Linux | macOS | Windows |
 |---|---|---|---|
-| Config Vault | `~/.config/moonagy/config.json` | `~/Library/Application Support/moonagy/config.json` | `%AppData%\moonagy\config.json` |
-| Telemetry Store | `~/.config/moonagy/data/metrics.json` | `~/Library/Application Support/moonagy/data/metrics.json` | `%AppData%\moonagy\data\metrics.json` |
-| Antigravity CLI Settings | `~/.gemini/antigravity-cli/settings.json` | `~/.gemini/antigravity-cli/settings.json` | `%USERPROFILE%\.gemini\antigravity-cli\settings.json` |
-| Antigravity Plugin | `~/.gemini/config/plugins/moonagy` | `~/.gemini/config/plugins/moonagy` | `%USERPROFILE%\.gemini\config\plugins\moonagy` |
-| Background Service | `~/.config/systemd/user/moonagy.service` | `~/Library/LaunchAgents/io.agy.moonagy.plist` | `%AppData%\Microsoft\Windows\Start Menu\Programs\Startup\moonagy.vbs` |
-| Desktop Hook / Launcher | `~/.config/moonagy/env.sh` + Shell RC | `~/Library/Application Support/moonagy/env.sh` + Shell RC | `%AppData%\moonagy\launch-antigravity.cmd` |
+| Kho cấu hình (Config Vault) | `~/.config/agymodel/config.json` | `~/Library/Application Support/agymodel/config.json` | `%AppData%\agymodel\config.json` |
+| Kho lưu Telemetry | `~/.config/agymodel/data/metrics.json` | `~/Library/Application Support/agymodel/data/metrics.json` | `%AppData%\agymodel\data\metrics.json` |
+| Cài đặt Antigravity CLI | `~/.gemini/antigravity-cli/settings.json` | `~/.gemini/antigravity-cli/settings.json` | `%USERPROFILE%\.gemini\antigravity-cli\settings.json` |
+| Plugin Antigravity | `~/.gemini/config/plugins/agymodel` | `~/.gemini/config/plugins/agymodel` | `%USERPROFILE%\.gemini\config\plugins\agymodel` |
+| Dịch vụ chạy nền | `~/.config/systemd/user/agymodel.service` | `~/Library/LaunchAgents/io.agy.agymodel.plist` | `%AppData%\Microsoft\Windows\Start Menu\Programs\Startup\agymodel.vbs` |
+| Desktop Hook / Trình khởi chạy | `~/.config/agymodel/env.sh` + Shell RC | `~/Library/Application Support/agymodel/env.sh` + Shell RC | `%AppData%\agymodel\launch-antigravity.cmd` |
 
-> Set `MOONAGY_CONFIG_DIR` to override the config & telemetry directory on any OS.
+> Đặt biến môi trường `AGYMODEL_CONFIG_DIR` để ghi đè thư mục cấu hình & telemetry trên mọi hệ điều hành.
 
 ---
 
 ## Linux
 
-1. **Install binary:**
+1. **Cài đặt tệp thực thi (binary):**
    ```bash
    make install-local
    ```
-   Ensure `~/.local/bin` is in your `PATH`.
-2. **Install background daemon & plugin:**
+   Đảm bảo `~/.local/bin` đã có trong `PATH` của bạn.
+2. **Cài dịch vụ nền & plugin:**
    ```bash
-   moonagy install
-   moonagy install-plugin
+   agymodel install
+   agymodel install-plugin
    ```
-   Then open **MoonAGY Studio** in Antigravity (or use `moonagy add-provider`, `moonagy detect-local`, or `moonagy chatgpt login`) to connect your models.
-3. **Inspect service & logs:**
+   Sau đó mở **AgyModel Studio** trong Antigravity (hoặc dùng `agymodel add-provider`, `agymodel detect-local`, `agymodel chatgpt login`) để kết nối các mô hình của bạn.
+3. **Kiểm tra dịch vụ & log:**
    ```bash
-   systemctl --user status moonagy.service
-   journalctl --user -u moonagy.service -n 50 --no-pager
+   systemctl --user status agymodel.service
+   journalctl --user -u agymodel.service -n 50 --no-pager
    ```
 
 ---
 
 ## macOS (Apple Silicon & Intel)
 
-1. **Build & install binary:**
+1. **Biên dịch & cài đặt binary:**
    ```bash
-   go build -trimpath -ldflags="-s -w" -o moonagy ./cmd/moonagy
+   go build -trimpath -ldflags="-s -w" -o agymodel ./cmd/agymodel
    mkdir -p ~/.local/bin
-   install -m 755 moonagy ~/.local/bin/moonagy
+   install -m 755 agymodel ~/.local/bin/agymodel
    ```
-2. **Install LaunchAgent & plugin:**
+2. **Cài đặt LaunchAgent & plugin:**
    ```bash
-   moonagy install
-   moonagy install-plugin
+   agymodel install
+   agymodel install-plugin
    ```
-   - `moonagy install` writes `~/Library/LaunchAgents/io.agy.moonagy.plist` (XML-escaped for special characters in paths) and loads it via `launchctl bootstrap` (with `launchctl load` fallback).
-   - Gateway logs are written to `~/Library/Logs/moonagy.log`.
-3. **Zsh / `$ZDOTDIR` handling:**
-   - `sync-antigravity` honors `$ZDOTDIR` when set, backs up existing RC files to `.moonagy.bak`, writes atomically while preserving file permissions, and restores `MOONAGY_ORIG_*` variables in child terminals.
+   - `agymodel install` ghi tệp `~/Library/LaunchAgents/io.agy.agymodel.plist` (đã thoát ký tự XML cho đường dẫn có ký tự đặc biệt) và nạp qua `launchctl bootstrap` (dự phòng bằng `launchctl load`).
+   - Log của Gateway được ghi vào `~/Library/Logs/agymodel.log`.
+3. **Xử lý Zsh / `$ZDOTDIR`:**
+   - `sync-antigravity` tôn trọng `$ZDOTDIR` nếu được thiết lập, sao lưu tệp RC hiện có sang `.agymodel.bak`, ghi nguyên tử mà vẫn giữ nguyên quyền tệp và khôi phục biến `AGYMODEL_ORIG_*` trong các terminal con.
 
 ---
 
 ## Windows
 
-1. **Prepare binary:**
-   Build on Windows (`go build -trimpath -ldflags="-s -w" -o moonagy.exe .\cmd\moonagy`) or rename `dist/moonagy-windows-amd64.exe` to `moonagy.exe` in a directory on your User `PATH`.
-2. **Install & start background gateway:**
+1. **Chuẩn bị binary:**
+   Biên dịch trên Windows (`go build -trimpath -ldflags="-s -w" -o agymodel.exe .\cmd\agymodel`) hoặc đổi tên `dist/agymodel-windows-amd64.exe` thành `agymodel.exe` rồi đặt vào một thư mục nằm trong User `PATH`.
+2. **Cài đặt & khởi chạy Gateway chạy nền:**
    ```powershell
-   moonagy.exe install
-   moonagy.exe install-plugin
-   moonagy.exe doctor
+   agymodel.exe install
+   agymodel.exe install-plugin
+   agymodel.exe doctor
    ```
-   - `install` writes `%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup\moonagy.vbs` (runs hidden without a console window) and launches the gateway immediately.
-3. **Launch Antigravity Desktop via gateway:**
-   - `sync-antigravity` generates `%APPDATA%\moonagy\launch-antigravity.cmd`, which automatically checks:
+   - Lệnh `install` tạo `%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup\agymodel.vbs` (chạy ẩn không hiện cửa sổ console) và khởi chạy Gateway ngay lập tức.
+3. **Khởi chạy Antigravity Desktop qua Gateway:**
+   - `sync-antigravity` tạo tệp `%APPDATA%\agymodel\launch-antigravity.cmd`, tự động kiểm tra các vị trí:
      - `%LOCALAPPDATA%\Programs\Antigravity\Antigravity.exe`
      - `%LOCALAPPDATA%\Antigravity\Antigravity.exe`
      - `%ProgramFiles%\Antigravity\Antigravity.exe`
-   - Create a shortcut to `launch-antigravity.cmd` to start Antigravity Desktop pre-routed through `http://127.0.0.1:24180` without altering global system environment variables.
+   - Tạo shortcut trỏ tới `launch-antigravity.cmd` để mở Antigravity Desktop định tuyến sẵn qua `http://127.0.0.1:24180` mà không cần thay đổi biến môi trường toàn hệ thống.
 
 ---
 
-## Clean Uninstall
+## Gỡ cài đặt sạch sẽ
 
 ```bash
-# Remove background service, desktop hooks, and MoonAGY entries in settings.json:
-moonagy uninstall
+# Gỡ dịch vụ chạy nền, desktop hook và các mục AgyModel trong settings.json:
+agymodel uninstall
 
-# Also purge vault config, telemetry metrics, and the installed plugin:
-moonagy uninstall --purge
+# Xoá thêm kho cấu hình, số liệu telemetry và plugin đã cài:
+agymodel uninstall --purge
 ```

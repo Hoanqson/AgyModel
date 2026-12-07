@@ -12,10 +12,10 @@ import (
 	"strings"
 	"time"
 
-	"moonagy/internal/antigravity"
-	"moonagy/internal/auth"
-	"moonagy/internal/config"
-	"moonagy/internal/protocol"
+	"agymodel/internal/antigravity"
+	"agymodel/internal/auth"
+	"agymodel/internal/config"
+	"agymodel/internal/protocol"
 )
 
 // protectAdminAPI blocks DNS rebinding (Host check), cross-site browser requests

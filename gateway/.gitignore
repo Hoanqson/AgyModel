@@ -1,6 +1,6 @@
 # Compiled binaries & cross-build artifacts
-/moonagy
-/moonagy.exe
+/agymodel
+/agymodel.exe
 /dist/
 *.exe
 *.out

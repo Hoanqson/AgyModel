@@ -10,11 +10,11 @@ import (
 	"strings"
 	"time"
 
-	"moonagy/internal/auth"
-	"moonagy/internal/config"
-	"moonagy/internal/proxypool"
-	"moonagy/internal/router"
-	"moonagy/internal/telemetry"
+	"agymodel/internal/auth"
+	"agymodel/internal/config"
+	"agymodel/internal/proxypool"
+	"agymodel/internal/router"
+	"agymodel/internal/telemetry"
 )
 
 type Server struct {
@@ -194,8 +194,8 @@ func (s *Server) registerRoutes() {
 		if r.URL.Path == "/" {
 			writeJSON(w, http.StatusOK, map[string]any{
 				"ok":      true,
-				"service": "moonagy",
-				"ui":      "Use the MoonAGY Studio plugin inside Antigravity (or CLI moonagy)",
+				"service": "agymodel",
+				"ui":      "Use the AgyModel Studio plugin inside Antigravity (or CLI agymodel)",
 				"health":  "/healthz",
 			})
 			return

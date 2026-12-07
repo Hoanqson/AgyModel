@@ -14,9 +14,9 @@ import (
 	"strings"
 	"time"
 
-	"moonagy/internal/antigravity"
-	"moonagy/internal/auth"
-	"moonagy/internal/config"
+	"agymodel/internal/antigravity"
+	"agymodel/internal/auth"
+	"agymodel/internal/config"
 )
 
 type providerPreset struct {
@@ -467,7 +467,7 @@ func cmdTestTools(args []string) error {
 	client := &http.Client{Timeout: 30 * time.Second}
 	resp, err := client.Post(base+"/api/v1/providers/test-tools", "application/json", bytes.NewReader(payload))
 	if err != nil {
-		return fmt.Errorf("gateway offline at %s (start with `moonagy serve`): %w", base, err)
+		return fmt.Errorf("gateway offline at %s (start with `agymodel serve`): %w", base, err)
 	}
 	defer resp.Body.Close()
 	raw, _ := io.ReadAll(io.LimitReader(resp.Body, 256*1024))
@@ -486,7 +486,7 @@ func cmdTestTools(args []string) error {
 
 func cmdChatGPT(args []string) error {
 	if len(args) == 0 {
-		return errors.New("usage: moonagy chatgpt <login|import-codex|status|models|pool|enable|disable|reset-cooldown|use|logout>")
+		return errors.New("usage: agymodel chatgpt <login|import-codex|status|models|pool|enable|disable|reset-cooldown|use|logout>")
 	}
 	sub := args[0]
 	rest := args[1:]
@@ -560,7 +560,7 @@ func cmdChatGPT(args []string) error {
 			return nil
 		}
 		if len(accounts) == 0 {
-			fmt.Println("No ChatGPT accounts signed in. Run `moonagy chatgpt login` (Codex OAuth) or `moonagy chatgpt import-codex`.")
+			fmt.Println("No ChatGPT accounts signed in. Run `agymodel chatgpt login` (Codex OAuth) or `agymodel chatgpt import-codex`.")
 			return nil
 		}
 		fmt.Printf("Pool: strategy=%s stickyLimit=%d\n", pool.Strategy, pool.StickyLimit)

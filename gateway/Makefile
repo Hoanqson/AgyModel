@@ -1,4 +1,4 @@
-BINARY := moonagy
+BINARY := agymodel
 DIST_DIR := dist
 
 .PHONY: all build test clean cross install-local setup sync-plugin
@@ -18,7 +18,7 @@ sync-plugin:
 	cp -r plugin/. internal/plugin/dist/
 
 build: sync-plugin
-	go build -trimpath -ldflags="-s -w" -o $(BINARY) ./cmd/moonagy
+	go build -trimpath -ldflags="-s -w" -o $(BINARY) ./cmd/agymodel
 
 install-local: build
 	mkdir -p ~/.local/bin
@@ -27,11 +27,11 @@ install-local: build
 
 cross: sync-plugin
 	mkdir -p $(DIST_DIR)
-	GOOS=linux   GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o $(DIST_DIR)/$(BINARY)-linux-amd64   ./cmd/moonagy
-	GOOS=linux   GOARCH=arm64 go build -trimpath -ldflags="-s -w" -o $(DIST_DIR)/$(BINARY)-linux-arm64   ./cmd/moonagy
-	GOOS=darwin  GOARCH=arm64 go build -trimpath -ldflags="-s -w" -o $(DIST_DIR)/$(BINARY)-darwin-arm64  ./cmd/moonagy
-	GOOS=darwin  GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o $(DIST_DIR)/$(BINARY)-darwin-amd64  ./cmd/moonagy
-	GOOS=windows GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o $(DIST_DIR)/$(BINARY)-windows-amd64.exe ./cmd/moonagy
+	GOOS=linux   GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o $(DIST_DIR)/$(BINARY)-linux-amd64   ./cmd/agymodel
+	GOOS=linux   GOARCH=arm64 go build -trimpath -ldflags="-s -w" -o $(DIST_DIR)/$(BINARY)-linux-arm64   ./cmd/agymodel
+	GOOS=darwin  GOARCH=arm64 go build -trimpath -ldflags="-s -w" -o $(DIST_DIR)/$(BINARY)-darwin-arm64  ./cmd/agymodel
+	GOOS=darwin  GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o $(DIST_DIR)/$(BINARY)-darwin-amd64  ./cmd/agymodel
+	GOOS=windows GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o $(DIST_DIR)/$(BINARY)-windows-amd64.exe ./cmd/agymodel
 	cd $(DIST_DIR) && sha256sum $(BINARY)-* > SHA256SUMS.txt
 	@ls -lh $(DIST_DIR)
 

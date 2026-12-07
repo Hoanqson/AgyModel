@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"moonagy/internal/config"
+	"agymodel/internal/config"
 )
 
 func TestApplyAndRemoveSyncPreservesUserSettings(t *testing.T) {
@@ -18,7 +18,7 @@ func TestApplyAndRemoveSyncPreservesUserSettings(t *testing.T) {
 	initial := `{
   "allowNonWorkspaceAccess": true,
   "model": "Gemini 4 Neon (High)",
-  "trustedWorkspaces": ["/home/lucas/Documents/moonagy"]
+  "trustedWorkspaces": ["/home/lucas/Documents/agymodel"]
 }`
 	if err := os.WriteFile(settingsPath, []byte(initial), 0o600); err != nil {
 		t.Fatalf("write initial settings: %v", err)
@@ -113,18 +113,18 @@ func TestInteractiveHangRiskDetector(t *testing.T) {
 }
 
 func TestCrossPlatformServiceTemplates(t *testing.T) {
-	plist := buildLaunchAgentPlist(`/Users/dev/My & Apps/moonagy`, `/Users/dev/Library/Logs/moonagy.log`)
+	plist := buildLaunchAgentPlist(`/Users/dev/My & Apps/agymodel`, `/Users/dev/Library/Logs/agymodel.log`)
 	if !strings.Contains(plist, `My &amp; Apps`) || !strings.Contains(plist, `<key>StandardOutPath</key>`) {
 		t.Fatalf("unexpected LaunchAgent plist: %s", plist)
 	}
-	if err := xmlEscape(`/Users/dev/My & Apps/moonagy`); err != `/Users/dev/My &amp; Apps/moonagy` {
+	if err := xmlEscape(`/Users/dev/My & Apps/agymodel`); err != `/Users/dev/My &amp; Apps/agymodel` {
 		t.Fatalf("unexpected xmlEscape: %s", err)
 	}
-	if q := quoteSystemdArg(`/opt/My "Apps"/moonagy`); q != `"/opt/My \"Apps\"/moonagy"` {
+	if q := quoteSystemdArg(`/opt/My "Apps"/agymodel`); q != `"/opt/My \"Apps\"/agymodel"` {
 		t.Fatalf("unexpected quoteSystemdArg: %s", q)
 	}
-	vbs := buildWindowsStartupVBS(`C:\Program Files\moonagy\moonagy.exe`)
-	if !strings.Contains(vbs, "\r\n") || !strings.Contains(vbs, `C:\Program Files\moonagy\moonagy.exe`) {
+	vbs := buildWindowsStartupVBS(`C:\Program Files\agymodel\agymodel.exe`)
+	if !strings.Contains(vbs, "\r\n") || !strings.Contains(vbs, `C:\Program Files\agymodel\agymodel.exe`) {
 		t.Fatalf("unexpected Windows VBS: %q", vbs)
 	}
 }

@@ -8,7 +8,7 @@ import (
 	"sync"
 	"time"
 
-	"moonagy/internal/config"
+	"agymodel/internal/config"
 )
 
 // syncMu serializes ApplySync/RemoveSync within this process: HTTP handlers
@@ -19,7 +19,7 @@ var syncMu sync.Mutex
 
 const (
 	// syncLockName is the advisory lock file guarding read-modify-write cycles
-	// on Antigravity settings surfaces. It lives in moonagy's OWN config dir,
+	// on Antigravity settings surfaces. It lives in agymodel's OWN config dir,
 	// never inside Antigravity's directories.
 	syncLockName = "settings-sync.lock"
 	// syncLockTimeout bounds how long we wait for a peer process to finish its
@@ -28,7 +28,7 @@ const (
 	syncLockRetry   = 50 * time.Millisecond
 )
 
-var errLockTimeout = errors.New("timed out waiting for another moonagy process to finish syncing settings")
+var errLockTimeout = errors.New("timed out waiting for another agymodel process to finish syncing settings")
 
 // lockSyncSettings acquires the cross-process advisory lock covering ALL
 // settings surfaces (CLI settings.json, IDE settings.json, env hook / shell

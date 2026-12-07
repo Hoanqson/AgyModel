@@ -1,10 +1,11 @@
 {
-  "name": "moonagy-ide",
-  "displayName": "MoonAGY",
-  "description": "Control panel for MoonAGY local gateway on Windows: Start/Restart/Stop gateway, sync models, toggle Windows MoonAGY env, and manage ChatGPT/API providers.",
+  "name": "agymodel-ide",
+  "displayName": "AgyModel",
+  "description": "Bảng điều khiển cho AgyModel Gateway cục bộ trên Windows: Khởi động/Khởi động lại/Dừng gateway, đồng bộ mô hình, bật/tắt biến môi trường Windows và quản lý nhà cung cấp ChatGPT/API.",
   "version": "1.0.0",
-  "publisher": "moonagy",
-  "author": "moonio.vn",
+  "publisher": "agymodel",
+  "author": "AgyModel",
+  "icon": "media/icon.jpg",
   "engines": {
     "vscode": "^1.80.0"
   },
@@ -19,29 +20,29 @@
     "viewsContainers": {
       "activitybar": [
         {
-          "id": "moonagy-bar",
-          "title": "MoonAGY",
+          "id": "agymodel-bar",
+          "title": "AgyModel",
           "icon": "media/icon.svg"
         }
       ]
     },
     "views": {
-      "moonagy-bar": [
+      "agymodel-bar": [
         {
           "type": "webview",
-          "id": "moonagyView",
-          "name": "MoonAGY"
+          "id": "agymodelView",
+          "name": "AgyModel"
         }
       ]
     },
     "commands": [
       {
-        "command": "moonagy.open",
-        "title": "MoonAGY: Open Panel"
+        "command": "agymodel.open",
+        "title": "AgyModel: Mở bảng điều khiển"
       },
       {
-        "command": "moonagy.restartGateway",
-        "title": "MoonAGY: Restart Gateway"
+        "command": "agymodel.restartGateway",
+        "title": "AgyModel: Khởi động lại Gateway"
       }
     ]
   }

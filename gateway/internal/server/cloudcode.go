@@ -10,8 +10,8 @@ import (
 	"strings"
 	"sync"
 
-	"moonagy/internal/config"
-	"moonagy/internal/protocol"
+	"agymodel/internal/config"
+	"agymodel/internal/protocol"
 )
 
 const (
@@ -137,7 +137,7 @@ func sanitizeCloudCodeValue(value any) bool {
 		}
 		for _, key := range []string{"thoughtSignature", "thought_signature"} {
 			sig, ok := node[key].(string)
-			if !ok || !protocol.IsMoonAGYSyntheticThoughtSignature(sig) {
+			if !ok || !protocol.IsAgyModelSyntheticThoughtSignature(sig) {
 				continue
 			}
 			if _, hasCall := node["functionCall"]; hasCall {
@@ -164,7 +164,7 @@ func (s *Server) handleCloudCode(w http.ResponseWriter, r *http.Request) {
 	if r.Method == http.MethodPost {
 		switch r.URL.Path {
 		case "/v1internal:fetchAvailableModels":
-			s.proxyUpstreamAndMutateJSON(w, r, upstreams, true, InjectMoonAGYModelsIntoCatalog)
+			s.proxyUpstreamAndMutateJSON(w, r, upstreams, true, InjectAgyModelModelsIntoCatalog)
 			return
 		case "/v1internal:listExperiments":
 			s.proxyUpstreamAndMutateJSON(w, r, upstreams, true, InjectOrchestratorRolesIntoExperiments)
@@ -335,10 +335,10 @@ func (s *Server) doUpstreamRequest(r *http.Request, upstreams []string, body []b
 	return nil, "", lastErr
 }
 
-// InjectMoonAGYModelsIntoCatalog injects enabled moonagy models (e.g. MiniMax M3.1 Flash
+// InjectAgyModelModelsIntoCatalog injects enabled agymodel models (e.g. MiniMax M3.1 Flash
 // and Qwen 4 Max) directly into Antigravity Desktop App's FetchAvailableModelsResponse
 // so they appear side-by-side with native Gemini models in the model picker.
-func InjectMoonAGYModelsIntoCatalog(doc map[string]any, cfg config.Config) {
+func InjectAgyModelModelsIntoCatalog(doc map[string]any, cfg config.Config) {
 	modelsMap, ok := doc["models"].(map[string]any)
 	if !ok || modelsMap == nil {
 		modelsMap = map[string]any{}
@@ -380,12 +380,12 @@ func InjectMoonAGYModelsIntoCatalog(doc map[string]any, cfg config.Config) {
 			if !m.Enabled {
 				continue
 			}
-			alias := moonagyModelAlias(m)
+			alias := agymodelModelAlias(m)
 			displayName := m.Name
 			if displayName == "" {
 				displayName = m.ID
 			}
-			baseKey := "moonagy/" + alias
+			baseKey := "agymodel/" + alias
 
 			levels := pickDisplayThinkingLevels(m)
 			if useGrouped && m.Reasoning && len(levels) > 1 {
@@ -449,7 +449,7 @@ func InjectMoonAGYModelsIntoCatalog(doc map[string]any, cfg config.Config) {
 	// accounts whose catalog lacks it (e.g., free tiers) can use the feature.
 	// The UI only enables the mode (and its settings section) when the catalog
 	// holds an enabled gemini-pro-orchestrator* entry; planner/executor then
-	// default to the MoonAGY models injected into orchestrator-model-roles.
+	// default to the AgyModel models injected into orchestrator-model-roles.
 	if orch := firstOrchestratorModel(cfg); cfg.Antigravity.UnlockOrchestrator && orch != nil {
 		const placeholderKey = "gemini-pro-orchestrator"
 		if _, exists := modelsMap[placeholderKey]; !exists {
@@ -470,7 +470,7 @@ func InjectMoonAGYModelsIntoCatalog(doc map[string]any, cfg config.Config) {
 	appendToAgentModelSorts(doc, addedKeys)
 }
 
-// firstOrchestratorModel returns the first enabled MoonAGY model allowed in the
+// firstOrchestratorModel returns the first enabled AgyModel model allowed in the
 // orchestrator role, used to back the injected Orchestrator mode selector.
 func firstOrchestratorModel(cfg config.Config) *config.ModelConfig {
 	for i := range cfg.Providers {
@@ -488,14 +488,14 @@ func firstOrchestratorModel(cfg config.Config) *config.ModelConfig {
 	return nil
 }
 
-func moonagyModelAlias(m config.ModelConfig) string {
+func agymodelModelAlias(m config.ModelConfig) string {
 	if m.Alias != "" {
 		return m.Alias
 	}
 	return strings.ToLower(m.ID)
 }
 
-func enabledMoonAGYKeysForRole(cfg config.Config, role string) []string {
+func enabledAgyModelKeysForRole(cfg config.Config, role string) []string {
 	var keys []string
 	seen := map[string]bool{}
 	for _, p := range cfg.Providers {
@@ -506,7 +506,7 @@ func enabledMoonAGYKeysForRole(cfg config.Config, role string) []string {
 			if !m.Enabled || !m.AllowsRole(role) {
 				continue
 			}
-			k := "moonagy/" + moonagyModelAlias(m)
+			k := "agymodel/" + agymodelModelAlias(m)
 			if !seen[k] {
 				seen[k] = true
 				keys = append(keys, k)
@@ -516,7 +516,7 @@ func enabledMoonAGYKeysForRole(cfg config.Config, role string) []string {
 	return keys
 }
 
-// InjectOrchestratorRolesIntoExperiments adds enabled MoonAGY model base IDs to the
+// InjectOrchestratorRolesIntoExperiments adds enabled AgyModel model base IDs to the
 // `orchestrator-model-roles` Mendel flag returned by `/v1internal:listExperiments`
 // so they pass Antigravity UI's Orchestrator (Planner) & Executor allowlists
 // alongside native models without patching app binaries.
@@ -553,8 +553,8 @@ func appendUniqueStrings(dst []string, add []string) []string {
 }
 
 func injectOrchestratorRolesFlagList(flags []any, cfg config.Config) []any {
-	orchKeys := enabledMoonAGYKeysForRole(cfg, "orchestrator")
-	execKeys := enabledMoonAGYKeysForRole(cfg, "executor")
+	orchKeys := enabledAgyModelKeysForRole(cfg, "orchestrator")
+	execKeys := enabledAgyModelKeysForRole(cfg, "executor")
 	if len(orchKeys) == 0 && len(execKeys) == 0 {
 		return flags
 	}
@@ -586,7 +586,7 @@ func injectOrchestratorRolesFlagList(flags []any, cfg config.Config) []any {
 	}
 
 	if cfg.Antigravity.UnlockOrchestrator {
-		// MoonAGY keys first so they become the silent default planner/executor
+		// AgyModel keys first so they become the silent default planner/executor
 		// (the UI picks the first enabled model in each role list); native
 		// models remain available for explicit pinning in Orchestrator Settings.
 		roles.Orchestrators = appendUniqueStrings(orchKeys, roles.Orchestrators)

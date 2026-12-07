@@ -1,20 +1,20 @@
 $ErrorActionPreference = "Stop"
 
-# One-command installer for moonagy on Windows (PowerShell).
+# One-command installer for agymodel on Windows (PowerShell).
 $RepoDir = Split-Path -Parent $MyInvocation.MyCommand.Path
-$BinDir = Join-Path $env:LOCALAPPDATA "moonagy\bin"
-$BinPath = Join-Path $BinDir "moonagy.exe"
+$BinDir = Join-Path $env:LOCALAPPDATA "agymodel\bin"
+$BinPath = Join-Path $BinDir "agymodel.exe"
 
 if (-not (Get-Command go -ErrorAction SilentlyContinue)) {
-    Write-Error "Go 1.26+ is required to build moonagy from source."
+    Write-Error "Go 1.26+ is required to build agymodel from source."
     exit 1
 }
 
-Write-Host "==> Building moonagy.exe..."
+Write-Host "==> Building agymodel.exe..."
 New-Item -ItemType Directory -Force -Path $BinDir | Out-Null
 Push-Location $RepoDir
 try {
-    & go build -trimpath -ldflags="-s -w" -o $BinPath .\cmd\moonagy
+    & go build -trimpath -ldflags="-s -w" -o $BinPath .\cmd\agymodel
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 } finally {
     Pop-Location
@@ -33,7 +33,7 @@ if (-not ($UserPath -split ";" | Where-Object { $_ -eq $BinDir })) {
 Write-Host "==> Installing Startup launcher & Antigravity integration..."
 & $BinPath install --sync
 
-Write-Host "==> Installing Antigravity plugin (MoonAGY Studio, MCP, Hooks)..."
+Write-Host "==> Installing Antigravity plugin (AgyModel Studio, MCP, Hooks)..."
 & $BinPath install-plugin --source (Join-Path $RepoDir "plugin")
 
 Write-Host "==> Running diagnostics..."
@@ -41,5 +41,5 @@ Write-Host "==> Running diagnostics..."
 
 Write-Host ""
 Write-Host "Ready!"
-Write-Host "  1. Open Antigravity IDE -> right pane -> MoonAGY Studio"
+Write-Host "  1. Open Antigravity IDE -> right pane -> AgyModel Studio"
 Write-Host "  2. Add a provider, paste your Base URL & API key, pick or fetch models, and click Save & Apply."

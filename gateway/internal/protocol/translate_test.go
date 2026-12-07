@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"moonagy/internal/config"
+	"agymodel/internal/config"
 )
 
 func TestGeminiToAnthropicRequestTranslation(t *testing.T) {

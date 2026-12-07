@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"moonagy/internal/config"
+	"agymodel/internal/config"
 )
 
 // tripBreaker drives the provider into the open state, then rewinds openUntil

@@ -11,7 +11,7 @@ import (
 	"sort"
 	"strings"
 
-	"moonagy/internal/config"
+	"agymodel/internal/config"
 )
 
 // CustomModelEntry matches Antigravity CLI's exact customModelsConfig.customModels
@@ -107,7 +107,7 @@ func GetSyncStatus(cfg config.Config) SyncStatus {
 		EndpointBase: base,
 	}
 
-	if _, err := os.Stat(path + ".moonagy.bak"); err == nil {
+	if _, err := os.Stat(path + ".agymodel.bak"); err == nil {
 		st.BackupExists = true
 	}
 
@@ -151,7 +151,7 @@ func ApplySync(cfg config.Config) (SyncStatus, error) {
 	// Serialize in-process callers (HTTP + CLI in the same gateway process)...
 	syncMu.Lock()
 	defer syncMu.Unlock()
-	// ...and other moonagy processes across the whole multi-surface
+	// ...and other agymodel processes across the whole multi-surface
 	// read-modify-write cycle. Antigravity itself does not take this lock, but
 	// each surface re-reads the file under the lock right before writing, so
 	// the read→rename window stays as small as possible.
@@ -203,7 +203,7 @@ func applyCLISettingsWithChange(cfg config.Config) (bool, error) {
 
 	// Antigravity (or the user) may rewrite settings.json between our read and
 	// rename without taking our advisory lock. Each attempt re-reads the
-	// freshest document, preserves non-moonagy entries, re-applies our owned
+	// freshest document, preserves non-agymodel entries, re-applies our owned
 	// keys, writes atomically when bytes changed, and verifies the result.
 	// Bounded retries keep the read→rename window vanishingly small without
 	// livelocking.
@@ -220,7 +220,7 @@ func applyCLISettingsWithChange(cfg config.Config) (bool, error) {
 				return changed, fmt.Errorf("parse existing %s: %w", path, uerr)
 			}
 			if attempt == 0 {
-				bakPath := path + ".moonagy.bak"
+				bakPath := path + ".agymodel.bak"
 				if _, berr := os.Stat(bakPath); errors.Is(berr, os.ErrNotExist) {
 					if werr := os.WriteFile(bakPath, raw, 0o600); werr != nil {
 						return changed, fmt.Errorf("write backup %s: %w", bakPath, werr)
@@ -235,7 +235,7 @@ func applyCLISettingsWithChange(cfg config.Config) (bool, error) {
 		if cmc == nil {
 			cmc = map[string]any{}
 		}
-		// Keep non-moonagy entries from the freshest file.
+		// Keep non-agymodel entries from the freshest file.
 		kept := make([]any, 0)
 		if arr, ok := cmc["customModels"].([]any); ok {
 			for _, item := range arr {
@@ -301,7 +301,7 @@ func applyCLISettingsWithChange(cfg config.Config) (bool, error) {
 	}
 }
 
-// RemoveSync cleanly removes the Desktop App env hook, moonagy entries from
+// RemoveSync cleanly removes the Desktop App env hook, agymodel entries from
 // Antigravity CLI settings.json, and the gateway keys from IDE settings.json.
 func RemoveSync(cfg config.Config) (SyncStatus, error) {
 	syncMu.Lock()
@@ -480,7 +480,7 @@ func desktopHookRemoveCandidatePaths() []string {
 				filepath.Join(home, ".bashrc"),
 				filepath.Join(home, ".zlogin"),
 				filepath.Join(home, ".zshrc"),
-				filepath.Join(home, ".config", "fish", "conf.d", "moonagy.fish"),
+				filepath.Join(home, ".config", "fish", "conf.d", "agymodel.fish"),
 			} {
 				add(rc)
 			}

@@ -1,111 +1,105 @@
-# Changelog
+# Nhật ký thay đổi (Changelog)
 
-All notable changes to **moonagy** are documented here. Format follows
-[Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
+Mọi thay đổi đáng chú ý của **agymodel** đều được ghi nhận tại đây. Định dạng tuân theo
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/) và đánh số phiên bản theo
 [SemVer](https://semver.org/).
 
 ## [1.3.0] - 2026-12-02
 
-### Added
-- **Usage tab with per-provider breakdown and live ChatGPT account quotas**:
-  expandable provider cards (requests, errors, cache hit rate, latency/TTFT,
-  token totals, per-model breakdown), persistent per-account telemetry
-  (`byAccount` with automatic backfill from recent history), and
-  `GET`/`POST /api/v1/chatgpt/usage` querying ChatGPT's
-  `/backend-api/wham/usage` endpoint with 60s caching, 401 refresh retry, and
-  dynamic window labels (5h, 7d, 30d) plus reset countdowns.
-- **ChatGPT multi-account pool & Codex OAuth**: Free/Plus/Pro support via
-  Codex OAuth and `~/.codex/auth.json` import, Fill-First and Round-Robin
-  (sticky window) rotation, automatic cooldowns on HTTP 429, and account
-  reordering/enable controls.
-- **Server-side `ReplayCache`**: bounded, TTL-expiring, thread-safe in-memory
-  cache for Anthropic thinking signatures and official OpenAI Responses
-  encrypted reasoning prefixes (zero disk persistence).
-- **Accurate `settingsChanged` sync status**: `ApplySync` and `RemoveSync`
-  compare on-disk bytes before writing CLI, IDE, and desktop hook files so
-  MoonAGY Studio only suggests restarting Antigravity when settings actually
-  changed.
-- **Bilingual documentation**: refreshed `README.md` and new Vietnamese
-  `README.vi.md` with updated screenshots (Usage, Models, Orchestrator &
-  Executor, Swarm) and Antigravity Additional Terms Section 6 clarity.
+### Đã thêm
+- **Tab Sử dụng với phân tích theo nhà cung cấp và quota ChatGPT trực tiếp**:
+  thẻ nhà cung cấp có thể mở rộng (số yêu cầu, lỗi, tỉ lệ trúng cache, độ trễ/TTFT,
+  tổng token, chi tiết từng mô hình), dữ liệu telemetry bền vững theo từng tài khoản
+  (`byAccount` tự động bù dữ liệu từ lịch sử gần đây), và endpoint
+  `GET`/`POST /api/v1/chatgpt/usage` truy vấn `/backend-api/wham/usage` của ChatGPT
+  với bộ nhớ đệm 60 giây, tự làm mới token khi gặp 401, nhãn khung thời gian động
+  (5g, 7n, 30n) cùng bộ đếm ngược thời điểm đặt lại.
+- **Pool nhiều tài khoản ChatGPT & Codex OAuth**: hỗ trợ gói Free/Plus/Pro qua
+  Codex OAuth và nhập từ `~/.codex/auth.json`, xoay vòng theo Fill-First và Round-Robin
+  (có sticky window), tự đặt cooldown khi gặp HTTP 429, kèm điều khiển bật/tắt và sắp xếp
+  thứ tự ưu tiên tài khoản.
+- **`ReplayCache` phía server**: bộ nhớ đệm trong RAM có giới hạn dung lượng, tự hết hạn
+  theo TTL và an toàn đa luồng cho thinking signature của Anthropic và tiền tố suy luận
+  mã hoá của OpenAI Responses chính thức (không ghi ra đĩa).
+- **Trạng thái đồng bộ `settingsChanged` chính xác**: `ApplySync` và `RemoveSync`
+  so sánh từng byte trên đĩa trước khi ghi các tệp cấu hình CLI, IDE và desktop hook,
+  giúp AgyModel Studio chỉ gợi ý khởi động lại Antigravity khi cài đặt thực sự thay đổi.
+- **Tài liệu song ngữ**: cập nhật `README.md` và bổ sung bản tiếng Việt `README.vi.md`
+  với ảnh chụp màn hình mới nhất (Sử dụng, Mô hình, Orchestrator & Executor, Swarm) và
+  làm rõ Mục 6 trong Điều khoản bổ sung của Antigravity.
 
-### Changed
-- **MoonAGY Studio UX overhaul**: host-native Antigravity theme tokens via
-  `/preload.js` (automatic light/dark sync), 4-tab layout
-  (`Models`, `Usage`, `Connect`, `More`), quiet live status header (removed
-  permanent green Ready banner), immediate auto-apply on model toggles,
-  offline recovery guidance, and progressive `<details>` disclosure in
-  `Connect`.
-- **Removed OMP dependency**: removed `sync-omp`, `/api/v1/import/omp`, and
-  OMP UI references; existing configs are migrated automatically from
-  `source: "omp"` to `"manual"` without losing providers, models, or keys.
+### Đã thay đổi
+- **Cải tổ trải nghiệm AgyModel Studio**: đồng bộ trực tiếp theo theme gốc của Antigravity
+  qua `/preload.js` (tự động đổi Sáng/Tối), bố cục 4 tab gọn gàng (`Models`, `Usage`,
+  `Connect`, `More`), thanh trạng thái tinh giản (bỏ banner xanh Ready cố định), tự động
+  áp dụng ngay khi gạt công tắc mô hình, hướng dẫn khôi phục khi ngoại tuyến và ẩn bớt
+  cài đặt nâng cao trong `<details>` ở mục `Connect`.
+- **Gỡ bỏ phụ thuộc OMP**: xoá `sync-omp`, `/api/v1/import/omp` và các tham chiếu OMP
+  trên giao diện; cấu hình cũ được tự động chuyển đổi từ `source: "omp"` sang `"manual"`
+  mà không làm mất nhà cung cấp, mô hình hay API key.
 
-### Fixed
-- **Cross-model `HTTP 400 INVALID_THOUGHT_SIGNATURE`**: stopped emitting
-  MoonAGY-synthetic signatures on the Gemini wire (always emitting
-  `PlaceholderThoughtSignature` and keeping replay state server-side), gated
-  Responses prefix caching to official endpoints with non-empty
-  `encrypted_content`, and added a fail-open Cloud Code / AICode passthrough
-  sanitizer for legacy transcripts.
-- **Service installer diagnostics**: `systemctl --user` and `launchctl`
-  failures during `install` now surface actionable errors instead of being
-  silently ignored.
+### Đã sửa
+- **Lỗi `HTTP 400 INVALID_THOUGHT_SIGNATURE` khi đổi mô hình**: ngừng phát sinh chữ ký
+  tổng hợp của AgyModel trên giao thức Gemini (luôn phát `PlaceholderThoughtSignature` và
+  giữ trạng thái replay phía server), chỉ áp dụng cache tiền tố Responses cho endpoint
+  chính thức có `encrypted_content` không rỗng, và bổ sung bộ lọc fail-open cho luồng
+  Cloud Code / AICode nhằm xử lý các hội thoại cũ.
+- **Chẩn đoán lỗi cài đặt dịch vụ nền**: các lỗi từ `systemctl --user` và `launchctl`
+  trong quá trình `install` nay hiển thị thông báo rõ ràng kèm hướng xử lý thay vì bỏ qua
+  âm thầm.
 
 ## [1.2.0] — 2026-12-01
 
-### Added
-- **ChatGPT Subscription (OAuth)** — use your ChatGPT Plus/Pro plan in
-  Antigravity with no separate API billing: `moonagy chatgpt
-  login/status/models/use/logout` or "Sign in with ChatGPT" in MoonAGY Studio.
-  PKCE S256 + OIDC with strict ID-token verification (iss/aud/azp/nonce/exp,
-  JWKS host pinning, RSA ≥ 2048), multi-account `0600` vault, automatic
-  token refresh, best-effort revocation on logout.
-- **OpenAI Responses API** — third native dialect (`/v1/responses`) with
-  streaming, tool calling, reasoning summaries and encrypted reasoning
-  replay across turns (`--preset openai-responses`).
-- **Agent-friendly CLI** — `add-provider`, `detect-local`, `test-tools`,
-  `doctor` all support non-interactive `--json`; `moonagy agy` launches an
-  isolated CLI session routed through the gateway.
-- **Test Tools probe** — verify function-calling compatibility before
-  relying on a model for agent loops (CLI, dashboard, sidecar).
-- **Detect Local** — 1-click discovery of Ollama / LM Studio / vLLM /
-  llama.cpp runtimes.
-- **Executor + Orchestrator slots** — MoonAGY models are injected into both
-  `orchestrators` and `executors` with per-model `roles` filters.
-- MoonAGY Studio: ChatGPT account panel, live sign-in progress, Responses API
-  and OAuth options; dashboard parity.
+### Đã thêm
+- **ChatGPT Subscription (OAuth)** — dùng trực tiếp gói ChatGPT Plus/Pro trong
+  Antigravity mà không tốn cước API riêng: `agymodel chatgpt login/status/models/use/logout`
+  hoặc nút đăng nhập ChatGPT trong AgyModel Studio. Dùng PKCE S256 + OIDC với kiểm tra
+  chặt ID token (iss/aud/azp/nonce/exp, ghim host JWKS, RSA ≥ 2048), kho lưu đa tài khoản
+  quyền `0600`, tự động làm mới token và thu hồi token khi đăng xuất.
+- **OpenAI Responses API** — chuẩn giao thức gốc thứ ba (`/v1/responses`) hỗ trợ
+  streaming, gọi tool, tóm tắt suy luận và replay suy luận mã hoá qua nhiều lượt
+  (`--preset openai-responses`).
+- **CLI thân thiện với Agent** — các lệnh `add-provider`, `detect-local`, `test-tools`,
+  `doctor` đều hỗ trợ `--json` không tương tác; `agymodel agy` khởi chạy phiên CLI tách
+  biệt đi qua gateway.
+- **Kiểm tra gọi tool (`test-tools`)** — xác minh khả năng gọi hàm trước khi dùng mô hình
+  cho vòng lặp agent (hỗ trợ trên CLI, dashboard và sidecar).
+- **Tự quét runtime cục bộ (`detect-local`)** — phát hiện 1 bấm các server Ollama /
+  LM Studio / vLLM / llama.cpp.
+- **Cả hai vị trí Executor + Orchestrator** — đưa mô hình AgyModel vào cả `orchestrators`
+  và `executors` kèm bộ lọc `roles` theo từng mô hình.
+- AgyModel Studio: bổ sung khu vực tài khoản ChatGPT, theo dõi tiến trình đăng nhập trực
+  tiếp, tuỳ chọn Responses API và OAuth; đồng bộ tính năng với dashboard.
 
-### Fixed
-- **Circuit breaker**: half-open probes are released on every terminal
-  outcome (non-retryable 4xx, client cancellation) plus a 10-minute probe
-  timeout — providers can no longer get stuck out of failover rotation.
-- **OpenAI-compatible streaming**: mid-stream `{"error":…}` events and
-  error bodies on HTTP 200 now surface as errors instead of a silent
-  truncated STOP; streams with zero valid chunks fail loudly.
-- **Settings sync**: cross-process file lock + mutex around App 2.0 / IDE /
-  CLI sync prevents lost updates; a failed backup aborts the write.
-- **ChatGPT OAuth hardening**: non-blocking sign-in with status polling
-  (fixes IDE proxy timeout), refresh-and-retry once on upstream 401 with
-  concurrent-refresh dedupe, `earliest_refresh_at` respected, fsync before
-  token-file rename, CSPRNG failures abort the flow.
-- DeepSeek `prompt_cache_hit_tokens` counted as cache reads.
-- Gemini action-path parsing for model IDs containing `models/`
-  (e.g. Fireworks `accounts/.../models/...`).
-- Provider base URLs with `/v2`…`/v4`, `/v1beta`, `/openai` suffixes build
-  correct endpoint URLs.
+### Đã sửa
+- **Circuit breaker**: luôn giải phóng lượt thăm dò half-open ở mọi kết quả cuối (lỗi 4xx
+  không thể thử lại, client huỷ kết nối) kèm giới hạn thời gian thăm dò 10 phút — tránh
+  tình trạng nhà cung cấp bị kẹt ngoài vòng failover.
+- **Streaming chuẩn OpenAI**: các sự kiện `{"error":…}` giữa luồng và phần thân lỗi trên
+  HTTP 200 nay được báo lỗi rõ ràng thay vì kết thúc im lặng với STOP bị cắt cụt; luồng
+  không có chunk hợp lệ nào cũng báo lỗi rõ.
+- **Đồng bộ cài đặt**: bổ sung khoá tệp liên tiến trình + mutex khi đồng bộ App 2.0 / IDE /
+  CLI để tránh mất dữ liệu khi ghi đồng thời; huỷ thao tác ghi nếu bước sao lưu thất bại.
+- **Gia cố ChatGPT OAuth**: đăng nhập không chặn luồng kèm polling trạng thái (khắc phục
+  lỗi timeout trên IDE proxy), tự làm mới token và thử lại 1 lần khi upstream trả 401 kèm
+  chống làm mới trùng lặp đồng thời, tôn trọng `earliest_refresh_at`, gọi `fsync` trước khi
+  đổi tên tệp token và dừng luồng ngay nếu CSPRNG lỗi.
+- Tính `prompt_cache_hit_tokens` của DeepSeek vào chỉ số đọc cache.
+- Sửa phân tích đường dẫn hành động Gemini cho các Model ID có chứa `models/`
+  (ví dụ `accounts/.../models/...` của Fireworks).
+- Xử lý chính xác URL endpoint cho các Base URL có hậu tố `/v2`…`/v4`, `/v1beta`, `/openai`.
 
-### Security
-- **Installers fail closed**: SHA-256 verification aborts on missing or
-  mismatched checksums; explicit opt-out via `MOONAGY_SKIP_CHECKSUM=1`
-  with loud warnings. Pinned versions build from the pinned tag; exact
-  checksum filename matching on Windows.
+### Bảo mật
+- **Script cài đặt mặc định đóng (fail-closed)**: tự động dừng nếu thiếu hoặc sai lệch
+  checksum SHA-256; chỉ bỏ qua khi đặt rõ `AGYMODEL_SKIP_CHECKSUM=1` kèm cảnh báo nổi bật.
+  Phiên bản ghim sẽ build đúng từ tag tương ứng; khớp chính xác tên tệp checksum trên Windows.
 
 ## [1.0.1] — 2026-11-30
 
-- Baseline public release: Anthropic Messages + OpenAI Chat Completions
-  translation, MoonAGY Studio sidecar, MCP telemetry, CloudCode catalog
-  injection, loopback-only security model.
+- Bản phát hành công khai đầu tiên: dịch giao thức Anthropic Messages + OpenAI Chat
+  Completions, sidecar AgyModel Studio, telemetry qua MCP, chèn danh mục CloudCode và
+  mô hình bảo mật chỉ lắng nghe loopback.
 
-[1.3.0]: https://moonio.vn/moonagy/compare/v1.2.0...v1.3.0
-[1.2.0]: https://moonio.vn/moonagy/compare/v1.0.1...v1.2.0
-[1.0.1]: https://moonio.vn/moonagy/releases/tag/v1.0.1
+[1.3.0]: https://github.com/agymodel/agymodel/compare/v1.2.0...v1.3.0
+[1.2.0]: https://github.com/agymodel/agymodel/compare/v1.0.1...v1.2.0
+[1.0.1]: https://github.com/agymodel/agymodel/releases/tag/v1.0.1

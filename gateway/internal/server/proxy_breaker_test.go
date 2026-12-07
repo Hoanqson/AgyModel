@@ -11,10 +11,10 @@ import (
 	"testing"
 	"time"
 
-	"moonagy/internal/config"
-	"moonagy/internal/protocol"
-	"moonagy/internal/router"
-	"moonagy/internal/telemetry"
+	"agymodel/internal/config"
+	"agymodel/internal/protocol"
+	"agymodel/internal/router"
+	"agymodel/internal/telemetry"
 )
 
 const breakerProbeTestModel = "probe-model"

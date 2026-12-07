@@ -2,14 +2,14 @@
 
 Đây là **bản make lại (rebuild) của DS_Zeus**.
 
-- **Fork từ repo:** https://github.com/tatv-dev/MoonAGY.git
+- **Fork từ repo:** https://github.com/tatv-dev/AgyModel.git
 - **Liên hệ / Contact:** https://discord.gg/bwZ5H67KSv
 
 ---
 
 ## Bản này có gì khác so với bản gốc?
 
-- Thêm **tab Proxy** trong panel MoonAGY Studio (thêm/sửa/xoá proxy, bật/tắt,
+- Thêm **tab Proxy** trong panel AgyModel Studio (thêm/sửa/xoá proxy, bật/tắt,
   test live/die, test-all, xoay proxy khi bật nhiều proxy và tự tắt proxy chết).
 - Thêm **nút Start gateway** để bật gateway ngay trong plugin (không cần tự chạy
   file thực thi bên ngoài).
@@ -27,7 +27,7 @@
 
 ## English (short)
 
-This is a **rebuild by DS_Zeus**, forked from https://github.com/tatv-dev/MoonAGY.git.
+This is a **rebuild by DS_Zeus**, forked from https://github.com/tatv-dev/AgyModel.git.
 Contact: https://discord.gg/bwZ5H67KSv
 
 The binaries here are self-built, unsigned, and are **not** an official release of the

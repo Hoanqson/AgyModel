@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"strings"
 
-	"moonagy/internal/config"
-	"moonagy/internal/protocol"
+	"agymodel/internal/config"
+	"agymodel/internal/protocol"
 )
 
 type ResolvedTarget struct {
@@ -59,8 +59,8 @@ func Resolve(cfg config.Config, requestedModel string, sig protocol.RequestSigna
 
 	// 2b. Orchestrator placeholder: Antigravity's tier-gated "Orchestrator" picker
 	// row (gemini-pro-orchestrator / gemini-pro-coordinator) is injected into the
-	// catalog by moonagy so the mode works on any tier. Route it to the first
-	// enabled orchestrator-role MoonAGY model; planner/executor pins override this.
+	// catalog by agymodel so the mode works on any tier. Route it to the first
+	// enabled orchestrator-role AgyModel model; planner/executor pins override this.
 	if primary == nil && cfg.Antigravity.UnlockOrchestrator && isOrchestratorPlaceholder(reqClean) {
 		for _, p := range cfg.Providers {
 			if !p.Enabled {
@@ -262,13 +262,13 @@ func cleanRequestedModel(raw, prefix string) string {
 func detectTierKey(req string) string {
 	l := strings.ToLower(strings.TrimSpace(req))
 	switch {
-	case l == "flash_lite" || l == "flash-lite" || l == "moonagy-lite" ||
+	case l == "flash_lite" || l == "flash-lite" || l == "agymodel-lite" ||
 		strings.HasPrefix(l, "gemini-") && (strings.Contains(l, "flash-lite") || strings.Contains(l, "flash_lite")):
 		return "flash_lite"
-	case l == "flash" || l == "moonagy-fast" || l == "fast" ||
+	case l == "flash" || l == "agymodel-fast" || l == "fast" ||
 		strings.HasPrefix(l, "gemini-") && strings.Contains(l, "flash"):
 		return "flash"
-	case l == "pro" || l == "moonagy-pro" || l == "deep" || l == "max" ||
+	case l == "pro" || l == "agymodel-pro" || l == "deep" || l == "max" ||
 		(strings.HasPrefix(l, "gemini-") && (strings.Contains(l, "-pro") || strings.Contains(l, "neon") || strings.Contains(l, "carbon") || strings.Contains(l, "argon"))):
 		return "pro"
 	default:

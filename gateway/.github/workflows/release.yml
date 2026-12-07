@@ -28,9 +28,9 @@ jobs:
         with:
           generate_release_notes: true
           files: |
-            dist/moonagy-linux-amd64
-            dist/moonagy-linux-arm64
-            dist/moonagy-darwin-amd64
-            dist/moonagy-darwin-arm64
-            dist/moonagy-windows-amd64.exe
+            dist/agymodel-linux-amd64
+            dist/agymodel-linux-arm64
+            dist/agymodel-darwin-amd64
+            dist/agymodel-darwin-arm64
+            dist/agymodel-windows-amd64.exe
             dist/SHA256SUMS.txt

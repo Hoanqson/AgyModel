@@ -16,12 +16,12 @@ import (
 	"syscall"
 	"time"
 
-	"moonagy/internal/antigravity"
-	"moonagy/internal/auth"
-	"moonagy/internal/config"
-	moonagyplugin "moonagy/internal/plugin"
-	"moonagy/internal/server"
-	"moonagy/internal/telemetry"
+	"agymodel/internal/antigravity"
+	"agymodel/internal/auth"
+	"agymodel/internal/config"
+	agymodelplugin "agymodel/internal/plugin"
+	"agymodel/internal/server"
+	"agymodel/internal/telemetry"
 )
 
 const version = "1.3.0"
@@ -66,7 +66,7 @@ func main() {
 	case "hook":
 		err = cmdHook(args)
 	case "version", "-v", "--version":
-		fmt.Printf("moonagy v%s\n", version)
+		fmt.Printf("agymodel v%s\n", version)
 	case "help", "-h", "--help":
 		printUsage()
 	default:
@@ -82,22 +82,22 @@ func main() {
 }
 
 func printUsage() {
-	fmt.Printf(`moonagy v%s — Local MoonAGY / BYOK Gateway & Studio for Google Antigravity
+	fmt.Printf(`agymodel v%s — Local AgyModel / BYOK Gateway & Studio for Google Antigravity
 
 Usage:
-  moonagy serve [--port 24180] [--config path]      Start loopback gateway (UI: MoonAGY Studio plugin)
-  moonagy add-provider [flags]                      Add or update a provider & model (great for scripts/agents)
-  moonagy detect-local [--add] [--sync] [--json]    Detect local Ollama / LM Studio / vLLM / llama.cpp runtimes
-  moonagy test-tools --provider <id> [--model id]   Verify tool-calling compatibility for a provider model
-  moonagy chatgpt <login|import-codex|status|models|pool|enable|disable|reset-cooldown|use|logout>  Manage ChatGPT accounts, pool & models
-  moonagy agy [--model <alias>] [agy args...]       Launch an isolated agy CLI session routed via moonagy
-  moonagy sync-antigravity [--remove] [--unlock-orchestrator]  Sync models; optionally enable MoonAGY Orchestrator mode
-  moonagy status                                               Show live gateway status & metrics (JSON)
-  moonagy doctor [--json]                                      Verify vault security, Antigravity sync & live upstreams
-  moonagy install [--sync] [--unlock-orchestrator]             Install background service and optionally enable Orchestrator mode
-  moonagy install-plugin [--source ./plugin]        Install MoonAGY Studio plugin (Sidecar UI, MCP, Rules, Skill)
-  moonagy uninstall [--keep-settings] [--purge]     Remove service (--purge also deletes vault, metrics & plugin)
-  moonagy mcp                                       Run stdio MCP telemetry server for Antigravity
+  agymodel serve [--port 24180] [--config path]      Start loopback gateway (UI: AgyModel Studio plugin)
+  agymodel add-provider [flags]                      Add or update a provider & model (great for scripts/agents)
+  agymodel detect-local [--add] [--sync] [--json]    Detect local Ollama / LM Studio / vLLM / llama.cpp runtimes
+  agymodel test-tools --provider <id> [--model id]   Verify tool-calling compatibility for a provider model
+  agymodel chatgpt <login|import-codex|status|models|pool|enable|disable|reset-cooldown|use|logout>  Manage ChatGPT accounts, pool & models
+  agymodel agy [--model <alias>] [agy args...]       Launch an isolated agy CLI session routed via agymodel
+  agymodel sync-antigravity [--remove] [--unlock-orchestrator]  Sync models; optionally enable AgyModel Orchestrator mode
+  agymodel status                                               Show live gateway status & metrics (JSON)
+  agymodel doctor [--json]                                      Verify vault security, Antigravity sync & live upstreams
+  agymodel install [--sync] [--unlock-orchestrator]             Install background service and optionally enable Orchestrator mode
+  agymodel install-plugin [--source ./plugin]        Install AgyModel Studio plugin (Sidecar UI, MCP, Rules, Skill)
+  agymodel uninstall [--keep-settings] [--purge]     Remove service (--purge also deletes vault, metrics & plugin)
+  agymodel mcp                                       Run stdio MCP telemetry server for Antigravity
 `, version)
 }
 
@@ -149,8 +149,8 @@ func cmdServe(args []string) error {
 		tel.Flush()
 	}()
 
-	fmt.Printf("moonagy v%s listening on http://%s\n", version, addr)
-	fmt.Printf("  MoonAGY Studio   : Open the MoonAGY Studio panel in Antigravity\n")
+	fmt.Printf("agymodel v%s listening on http://%s\n", version, addr)
+	fmt.Printf("  AgyModel Studio   : Open the AgyModel Studio panel in Antigravity\n")
 	fmt.Printf("  Gemini Proxy  : http://%s/v1beta/models\n", addr)
 	fmt.Printf("  Config Vault  : %s\n", store.Path())
 
@@ -163,7 +163,7 @@ func cmdServe(args []string) error {
 func cmdSyncAntigravity(args []string) error {
 	fs := flag.NewFlagSet("sync-antigravity", flag.ExitOnError)
 	cfgPath := fs.String("config", "", "Path to config.json vault")
-	remove := fs.Bool("remove", false, "Remove moonagy entries from settings.json")
+	remove := fs.Bool("remove", false, "Remove agymodel entries from settings.json")
 	unlock := fs.Bool("unlock-orchestrator", false, "Unlock Orchestrator/Executor mode for tiers whose catalog lacks it (persists to config; =false to disable)")
 	_ = fs.Parse(args)
 
@@ -180,7 +180,7 @@ func cmdSyncAntigravity(args []string) error {
 		if err != nil {
 			return err
 		}
-		fmt.Printf("Removed moonagy models from %s (Google OAuth untouched).\n", st.SettingsPath)
+		fmt.Printf("Removed agymodel models from %s (Google OAuth untouched).\n", st.SettingsPath)
 		return nil
 	}
 	if flagWasSet(fs, "unlock-orchestrator") {
@@ -245,7 +245,7 @@ func cmdStatus(args []string) error {
 	client := &http.Client{Timeout: 3 * time.Second}
 	resp, err := client.Get(base + "/api/v1/overview")
 	if err != nil {
-		return fmt.Errorf("gateway offline at %s (start with `moonagy serve`): %w", base, err)
+		return fmt.Errorf("gateway offline at %s (start with `agymodel serve`): %w", base, err)
 	}
 	defer resp.Body.Close()
 	body, _ := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
@@ -256,7 +256,7 @@ func cmdStatus(args []string) error {
 	}
 	pretty, _ := json.MarshalIndent(map[string]any{
 		"endpoint":    ov["endpoint"],
-		"ui":          "MoonAGY Studio plugin",
+		"ui":          "AgyModel Studio plugin",
 		"uptimeSec":   ov["uptimeSec"],
 		"inFlight":    ov["inFlight"],
 		"health":      ov["health"],
@@ -332,7 +332,7 @@ func cmdDoctor(args []string) error {
 		return nil
 	}
 
-	fmt.Println("moonagy Doctor Diagnostics")
+	fmt.Println("agymodel Doctor Diagnostics")
 	fmt.Println("===========================")
 	fmt.Printf("[Config Vault]     %s (exists=%v, providers=%d)\n", store.Path(), store.Exists(), len(cfg.Providers))
 	if valErr != nil {
@@ -352,7 +352,7 @@ func cmdDoctor(args []string) error {
 	}
 
 	if gatewayOnline {
-		fmt.Printf("[Gateway]          ✓ Running at %s (UI: MoonAGY Studio plugin)\n", base)
+		fmt.Printf("[Gateway]          ✓ Running at %s (UI: AgyModel Studio plugin)\n", base)
 		for _, res := range probes {
 			if ok, _ := res["ok"].(bool); ok {
 				fmt.Printf("  ✓ Probe %v/%v OK (%vms)\n", res["providerId"], res["modelId"], res["latencyMs"])
@@ -361,7 +361,7 @@ func cmdDoctor(args []string) error {
 			}
 		}
 	} else {
-		fmt.Printf("[Gateway]          - Offline at %s (start with `moonagy serve` or `moonagy install`)\n", base)
+		fmt.Printf("[Gateway]          - Offline at %s (start with `agymodel serve` or `agymodel install`)\n", base)
 	}
 	return nil
 }
@@ -425,7 +425,7 @@ func cmdUninstall(args []string) error {
 	if !*keep {
 		if store, err := config.NewStore(""); err == nil {
 			if st, rerr := antigravity.RemoveSync(store.Get()); rerr == nil {
-				fmt.Printf("✓ Cleaned moonagy entries from %s\n", st.SettingsPath)
+				fmt.Printf("✓ Cleaned agymodel entries from %s\n", st.SettingsPath)
 			}
 		}
 	}
@@ -433,15 +433,15 @@ func cmdUninstall(args []string) error {
 	if *purge {
 		if cfgDir, err := config.DefaultConfigDir(); err == nil && cfgDir != "" {
 			clean := filepath.Clean(cfgDir)
-			if filepath.Base(clean) == "moonagy" {
+			if filepath.Base(clean) == "agymodel" {
 				_ = os.RemoveAll(clean)
 				fmt.Printf("✓ Purged config & telemetry vault: %s\n", clean)
 			} else {
-				fmt.Fprintf(os.Stderr, "! Skipped unsafe --purge on non-moonagy dir %q; remove files manually\n", clean)
+				fmt.Fprintf(os.Stderr, "! Skipped unsafe --purge on non-agymodel dir %q; remove files manually\n", clean)
 			}
 		}
 		if home, err := os.UserHomeDir(); err == nil {
-			plugDir := filepath.Join(home, ".gemini", "config", "plugins", "moonagy")
+			plugDir := filepath.Join(home, ".gemini", "config", "plugins", "agymodel")
 			_ = os.RemoveAll(plugDir)
 			fmt.Printf("✓ Removed Antigravity plugin: %s\n", plugDir)
 		}
@@ -461,7 +461,7 @@ func cmdLaunchAgy(args []string) error {
 	// Quick liveness check
 	client := &http.Client{Timeout: 2 * time.Second}
 	if resp, err := client.Get(base + "/healthz"); err != nil {
-		return fmt.Errorf("moonagy gateway is not running at %s — start it with `moonagy serve` or `moonagy install`", base)
+		return fmt.Errorf("agymodel gateway is not running at %s — start it with `agymodel serve` or `agymodel install`", base)
 	} else {
 		resp.Body.Close()
 	}
@@ -494,24 +494,24 @@ func cmdLaunchAgy(args []string) error {
 	cmd.Stdout = os.Stdout
 	cmd.Stderr = os.Stderr
 	cmd.Env = append(os.Environ(),
-		"GEMINI_API_KEY=moonagy-local",
+		"GEMINI_API_KEY=agymodel-local",
 		"GOOGLE_GEMINI_BASE_URL="+base,
 		"GEMINI_API_BASE_URL="+base,
-		"MOONAGY_ACTIVE=1",
+		"AGYMODEL_ACTIVE=1",
 	)
 	return cmd.Run()
 }
 
 func cmdInstallPlugin(args []string) error {
 	fset := flag.NewFlagSet("install-plugin", flag.ExitOnError)
-	srcDir := fset.String("source", "", "Path to moonagy plugin directory (default: ./plugin if present, else the copy embedded in this binary)")
+	srcDir := fset.String("source", "", "Path to agymodel plugin directory (default: ./plugin if present, else the copy embedded in this binary)")
 	_ = fset.Parse(args)
 
 	home, err := os.UserHomeDir()
 	if err != nil {
 		return err
 	}
-	dstDir := filepath.Join(home, ".gemini", "config", "plugins", "moonagy")
+	dstDir := filepath.Join(home, ".gemini", "config", "plugins", "agymodel")
 
 	// Source resolution: explicit --source > ./plugin (repo checkout) > embedded copy.
 	src := *srcDir
@@ -569,11 +569,11 @@ func cmdInstallPlugin(args []string) error {
 
 func resolveInstalledBinaryPath(home string) string {
 	candidates := []string{
-		filepath.Join(home, ".local", "bin", "moonagy"),
-		filepath.Join(home, ".local", "bin", "moonagy.exe"),
+		filepath.Join(home, ".local", "bin", "agymodel"),
+		filepath.Join(home, ".local", "bin", "agymodel.exe"),
 	}
 	if localApp := os.Getenv("LOCALAPPDATA"); localApp != "" {
-		candidates = append([]string{filepath.Join(localApp, "moonagy", "bin", "moonagy.exe")}, candidates...)
+		candidates = append([]string{filepath.Join(localApp, "agymodel", "bin", "agymodel.exe")}, candidates...)
 	}
 	if exe, err := os.Executable(); err == nil {
 		candidates = append(candidates, exe)
@@ -604,7 +604,7 @@ func patchInstalledPluginBinaryPaths(dstDir string) {
 		var doc map[string]any
 		if json.Unmarshal(raw, &doc) == nil {
 			if servers, ok := doc["mcpServers"].(map[string]any); ok {
-				if srv, ok := servers["moonagy-telemetry"].(map[string]any); ok {
+				if srv, ok := servers["agymodel-telemetry"].(map[string]any); ok {
 					srv["command"] = binPath
 					if out, err := json.MarshalIndent(doc, "", "  "); err == nil {
 						_ = os.WriteFile(mcpPath, append(out, '\n'), 0o644)
@@ -641,9 +641,9 @@ func copyDir(src, dst string) error {
 
 // extractEmbeddedPlugin writes the plugin copy embedded in this binary
 // (internal/plugin/dist) to dstDir, so release-binary users get the full
-// MoonAGY Studio plugin without cloning the repository.
+// AgyModel Studio plugin without cloning the repository.
 func extractEmbeddedPlugin(dstDir string) error {
-	return fs.WalkDir(moonagyplugin.Assets, "dist", func(path string, d fs.DirEntry, err error) error {
+	return fs.WalkDir(agymodelplugin.Assets, "dist", func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
@@ -655,7 +655,7 @@ func extractEmbeddedPlugin(dstDir string) error {
 		if d.IsDir() {
 			return os.MkdirAll(target, 0o755)
 		}
-		data, err := moonagyplugin.Assets.ReadFile(path)
+		data, err := agymodelplugin.Assets.ReadFile(path)
 		if err != nil {
 			return err
 		}

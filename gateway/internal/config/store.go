@@ -58,7 +58,7 @@ type Store struct {
 
 // DefaultConfigDir returns an OS-native per-user config directory.
 func DefaultConfigDir() (string, error) {
-	if env := strings.TrimSpace(os.Getenv("MOONAGY_CONFIG_DIR")); env != "" {
+	if env := strings.TrimSpace(os.Getenv("AGYMODEL_CONFIG_DIR")); env != "" {
 		return env, nil
 	}
 	dir, err := os.UserConfigDir()
@@ -69,7 +69,7 @@ func DefaultConfigDir() (string, error) {
 		}
 		dir = filepath.Join(home, ".config")
 	}
-	return filepath.Join(dir, "moonagy"), nil
+	return filepath.Join(dir, "agymodel"), nil
 }
 
 // DefaultConfigPath returns the path to the 0600 config vault file.

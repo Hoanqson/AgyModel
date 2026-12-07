@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"moonagy/internal/config"
+	"agymodel/internal/config"
 )
 
 func TestGeminiToOpenAIRequestAndStream(t *testing.T) {

@@ -1,0 +1,21 @@
+{
+  "command": "node",
+  "args": ["main.mjs"],
+  "restart_policy": "always",
+  "display_name": "AgyModel Studio",
+  "description": "Quản lý các nhà cung cấp mô hình tuỳ chỉnh (API key, runtime cục bộ và ChatGPT OAuth), bật/tắt mô hình trong Antigravity, tinh chỉnh định tuyến và giới hạn an toàn, đồng thời theo dõi mức dùng và hoạt động trực tiếp.",
+  "has_web_ui": true,
+  "agent_permissions": {
+    "allows_user_interactions": false
+  },
+  "ui_config": {
+    "display_name": "AgyModel Studio",
+    "views": [
+      {
+        "path": "/",
+        "entrypoint": "SIDECAR_UI_ENTRYPOINT_AUX_PANE",
+        "title": "AgyModel Studio"
+      }
+    ]
+  }
+}

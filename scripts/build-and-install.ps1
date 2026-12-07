@@ -3,18 +3,18 @@ $ErrorActionPreference = "Stop"
 $Root = Split-Path -Parent $PSScriptRoot
 $GatewayDir = Join-Path $Root "gateway"
 $ExtRoot = Join-Path $Root "ide-extension"
-$BinDir = Join-Path $env:LOCALAPPDATA "moonagy\bin"
-$BinPath = Join-Path $BinDir "moonagy.exe"
-$StartupVbs = Join-Path $env:APPDATA "Microsoft\Windows\Start Menu\Programs\Startup\moonagy.vbs"
-$StartMenuLnk = Join-Path $env:APPDATA "Microsoft\Windows\Start Menu\Programs\MoonAGY Gateway.lnk"
-$VsixPath = Join-Path $ExtRoot "moonagy-1.0.0.vsix"
+$BinDir = Join-Path $env:LOCALAPPDATA "agymodel\bin"
+$BinPath = Join-Path $BinDir "agymodel.exe"
+$StartupVbs = Join-Path $env:APPDATA "Microsoft\Windows\Start Menu\Programs\Startup\agymodel.vbs"
+$StartMenuLnk = Join-Path $env:APPDATA "Microsoft\Windows\Start Menu\Programs\AgyModel Gateway.lnk"
+$VsixPath = Join-Path $ExtRoot "agymodel-1.0.0.vsix"
 $IdeCli = Join-Path $env:LOCALAPPDATA "Programs\Antigravity IDE\bin\antigravity-ide.cmd"
 
-Write-Host "==> 1. Building moonagy.exe from source..."
+Write-Host "==> 1. Building agymodel.exe from source..."
 New-Item -ItemType Directory -Force -Path $BinDir | Out-Null
 Push-Location $GatewayDir
 try {
-    go build -trimpath -ldflags "-s -w" -o $BinPath ./cmd/moonagy
+    go build -trimpath -ldflags "-s -w" -o $BinPath ./cmd/agymodel
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 } finally {
     Pop-Location
@@ -40,7 +40,7 @@ $Sc = $Ws.CreateShortcut($StartMenuLnk)
 $Sc.TargetPath = "$env:SystemRoot\System32\wscript.exe"
 $Sc.Arguments = "`"$StartupVbs`""
 $Sc.WorkingDirectory = $BinDir
-$Sc.Description = "Start MoonAGY local gateway (127.0.0.1:24180)"
+$Sc.Description = "Start AgyModel local gateway (127.0.0.1:24180)"
 $Sc.Save()
 
 Write-Host "==> 3. Configuring Windows User Env & syncing Antigravity..."
@@ -49,16 +49,16 @@ foreach ($k in @("CLOUD_CODE_URL", "GOOGLE_GEMINI_BASE_URL", "AICODE_ENDPOINT_UR
     [Environment]::SetEnvironmentVariable($k, $GatewayUrl, "User")
 }
 if ([string]::IsNullOrWhiteSpace([Environment]::GetEnvironmentVariable("GEMINI_API_KEY", "User"))) {
-    [Environment]::SetEnvironmentVariable("GEMINI_API_KEY", "moonagy-local", "User")
+    [Environment]::SetEnvironmentVariable("GEMINI_API_KEY", "agymodel-local", "User")
 }
 & $BinPath sync-antigravity
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-if (-not (Get-Process -Name moonagy -ErrorAction SilentlyContinue)) {
+if (-not (Get-Process -Name agymodel -ErrorAction SilentlyContinue)) {
     Start-Process -FilePath "$env:SystemRoot\System32\wscript.exe" -ArgumentList "`"$StartupVbs`"" -WindowStyle Hidden
 }
 
-Write-Host "==> 4. Checking and packaging MoonAGY IDE extension..."
+Write-Host "==> 4. Checking and packaging AgyModel IDE extension..."
 node --check (Join-Path $ExtRoot "extension\extension.js")
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
@@ -84,4 +84,4 @@ if (Test-Path $IdeCli) {
     Write-Warning "Antigravity IDE CLI not found at $IdeCli"
 }
 
-Write-Host "==> Done! Reload Antigravity IDE (Ctrl+Shift+P -> Developer: Reload Window) to open MoonAGY."
+Write-Host "==> Done! Reload Antigravity IDE (Ctrl+Shift+P -> Developer: Reload Window) to open AgyModel."

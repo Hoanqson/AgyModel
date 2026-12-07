@@ -12,7 +12,7 @@ import (
 	"strings"
 )
 
-// InstallService installs moonagy as a user-level background daemon for the
+// InstallService installs agymodel as a user-level background daemon for the
 // current OS (Linux systemd --user, macOS LaunchAgent, Windows Startup script).
 func InstallService(binaryPath string) (string, error) {
 	if binaryPath == "" {
@@ -46,13 +46,13 @@ func UninstallService() (string, error) {
 	}
 	switch runtime.GOOS {
 	case "linux":
-		_ = exec.Command("systemctl", "--user", "disable", "--now", "moonagy.service").Run()
-		unitPath := filepath.Join(home, ".config", "systemd", "user", "moonagy.service")
+		_ = exec.Command("systemctl", "--user", "disable", "--now", "agymodel.service").Run()
+		unitPath := filepath.Join(home, ".config", "systemd", "user", "agymodel.service")
 		_ = os.Remove(unitPath)
 		_ = exec.Command("systemctl", "--user", "daemon-reload").Run()
 		return "Removed systemd --user unit: " + unitPath, nil
 	case "darwin":
-		plistPath := filepath.Join(home, "Library", "LaunchAgents", "io.agy.moonagy.plist")
+		plistPath := filepath.Join(home, "Library", "LaunchAgents", "io.agy.agymodel.plist")
 		uid := strconv.Itoa(os.Getuid())
 		_ = exec.Command("launchctl", "bootout", "gui/"+uid, plistPath).Run()
 		_ = exec.Command("launchctl", "unload", plistPath).Run()
@@ -60,9 +60,9 @@ func UninstallService() (string, error) {
 		return "Removed LaunchAgent: " + plistPath, nil
 	case "windows":
 		appData := os.Getenv("APPDATA")
-		vbsPath := filepath.Join(appData, "Microsoft", "Windows", "Start Menu", "Programs", "Startup", "moonagy.vbs")
+		vbsPath := filepath.Join(appData, "Microsoft", "Windows", "Start Menu", "Programs", "Startup", "agymodel.vbs")
 		_ = os.Remove(vbsPath)
-		return "Removed Windows Startup launcher: " + vbsPath + " (stop any running moonagy.exe from Task Manager if needed)", nil
+		return "Removed Windows Startup launcher: " + vbsPath + " (stop any running agymodel.exe from Task Manager if needed)", nil
 	default:
 		return "", fmt.Errorf("unsupported OS %q", runtime.GOOS)
 	}
@@ -92,9 +92,9 @@ func installSystemdUser(absBin string) (string, error) {
 	if err := os.MkdirAll(unitDir, 0o755); err != nil {
 		return "", err
 	}
-	unitPath := filepath.Join(unitDir, "moonagy.service")
+	unitPath := filepath.Join(unitDir, "agymodel.service")
 	content := fmt.Sprintf(`[Unit]
-Description=Antigravity MoonAGY Local Gateway (moonagy)
+Description=Antigravity AgyModel Local Gateway (agymodel)
 After=network-online.target
 
 [Service]
@@ -118,27 +118,27 @@ WantedBy=default.target
 			"systemctl --user daemon-reload",
 			out,
 			err,
-			`ensure a systemd --user session is active or start the gateway manually with "moonagy serve"`,
+			`ensure a systemd --user session is active or start the gateway manually with "agymodel serve"`,
 		)
 	}
-	if out, err := runServiceCmd("systemctl", "--user", "enable", "moonagy.service"); err != nil {
+	if out, err := runServiceCmd("systemctl", "--user", "enable", "agymodel.service"); err != nil {
 		return "", wrapServiceCmdErr(
 			"systemd user unit",
 			unitPath,
-			"systemctl --user enable moonagy.service",
+			"systemctl --user enable agymodel.service",
 			out,
 			err,
-			`check "systemctl --user status moonagy.service" or start the gateway manually with "moonagy serve"`,
+			`check "systemctl --user status agymodel.service" or start the gateway manually with "agymodel serve"`,
 		)
 	}
-	if out, err := runServiceCmd("systemctl", "--user", "restart", "moonagy.service"); err != nil {
+	if out, err := runServiceCmd("systemctl", "--user", "restart", "agymodel.service"); err != nil {
 		return "", wrapServiceCmdErr(
 			"systemd user unit",
 			unitPath,
-			"systemctl --user restart moonagy.service",
+			"systemctl --user restart agymodel.service",
 			out,
 			err,
-			`check "systemctl --user status moonagy.service" and "journalctl --user -u moonagy.service", or start the gateway manually with "moonagy serve"`,
+			`check "systemctl --user status agymodel.service" and "journalctl --user -u agymodel.service", or start the gateway manually with "agymodel serve"`,
 		)
 	}
 	return fmt.Sprintf("Installed and enabled systemd user service at %s", unitPath), nil
@@ -157,8 +157,8 @@ func installLaunchAgent(absBin string) (string, error) {
 	if err := os.MkdirAll(logDir, 0o755); err != nil {
 		return "", err
 	}
-	logPath := filepath.Join(logDir, "moonagy.log")
-	plistPath := filepath.Join(dir, "io.agy.moonagy.plist")
+	logPath := filepath.Join(logDir, "agymodel.log")
+	plistPath := filepath.Join(dir, "io.agy.agymodel.plist")
 	content := buildLaunchAgentPlist(absBin, logPath)
 	if err := os.WriteFile(plistPath, []byte(content), 0o644); err != nil {
 		return "", err
@@ -175,12 +175,12 @@ func installLaunchAgent(absBin string) (string, error) {
 			}
 			if d := formatServiceCmdOutput(loadOut); d != "" {
 				return "", fmt.Errorf(
-					"wrote LaunchAgent plist at %s (logs: %s), but launchctl failed (bootstrap: %s; load fallback: %w: %s); run \"launchctl bootstrap gui/%s %s\" from a logged-in macOS GUI session or start the gateway manually with \"moonagy serve\"",
+					"wrote LaunchAgent plist at %s (logs: %s), but launchctl failed (bootstrap: %s; load fallback: %w: %s); run \"launchctl bootstrap gui/%s %s\" from a logged-in macOS GUI session or start the gateway manually with \"agymodel serve\"",
 					plistPath, logPath, bootDesc, loadErr, d, uid, plistPath,
 				)
 			}
 			return "", fmt.Errorf(
-				"wrote LaunchAgent plist at %s (logs: %s), but launchctl failed (bootstrap: %s; load fallback: %w); run \"launchctl bootstrap gui/%s %s\" from a logged-in macOS GUI session or start the gateway manually with \"moonagy serve\"",
+				"wrote LaunchAgent plist at %s (logs: %s), but launchctl failed (bootstrap: %s; load fallback: %w); run \"launchctl bootstrap gui/%s %s\" from a logged-in macOS GUI session or start the gateway manually with \"agymodel serve\"",
 				plistPath, logPath, bootDesc, loadErr, uid, plistPath,
 			)
 		}
@@ -193,7 +193,7 @@ func buildLaunchAgentPlist(absBin, logPath string) string {
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-  <key>Label</key><string>io.agy.moonagy</string>
+  <key>Label</key><string>io.agy.agymodel</string>
   <key>ProgramArguments</key>
   <array>
     <string>%s</string>
@@ -217,7 +217,7 @@ func installWindowsStartup(absBin string) (string, error) {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return "", err
 	}
-	vbsPath := filepath.Join(dir, "moonagy.vbs")
+	vbsPath := filepath.Join(dir, "agymodel.vbs")
 	content := buildWindowsStartupVBS(absBin)
 	if err := os.WriteFile(vbsPath, []byte(content), 0o644); err != nil {
 		return "", err

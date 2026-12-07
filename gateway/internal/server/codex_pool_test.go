@@ -14,11 +14,11 @@ import (
 	"testing"
 	"time"
 
-	"moonagy/internal/auth"
-	"moonagy/internal/config"
-	"moonagy/internal/protocol"
-	"moonagy/internal/router"
-	"moonagy/internal/telemetry"
+	"agymodel/internal/auth"
+	"agymodel/internal/config"
+	"agymodel/internal/protocol"
+	"agymodel/internal/router"
+	"agymodel/internal/telemetry"
 )
 
 // newCodexPoolTestServer seeds TWO codex accounts in pool mode (AccountID "")
@@ -99,7 +99,7 @@ func poolGeminiRequest(t *testing.T) *protocol.GeminiRequest {
 }
 
 // Account 1 hits 429 (usage_limit_reached): the request must fail over to
-// account 2, return 200 with X-MoonAGY-Account=p2, and NOT trip the provider breaker.
+// account 2, return 200 with X-AgyModel-Account=p2, and NOT trip the provider breaker.
 func TestResponsesPool429Failover(t *testing.T) {
 	issuer := newFakeSIWCIssuer(t)
 	var mu sync.Mutex
@@ -125,8 +125,8 @@ func TestResponsesPool429Failover(t *testing.T) {
 	if err != nil || status != http.StatusOK {
 		t.Fatalf("expected failover success, got status=%d err=%v body=%s", status, err, rec.Body.String())
 	}
-	if accountID != "chatgpt-codex-p2" || rec.Header().Get("X-MoonAGY-Account") != "chatgpt-codex-p2" {
-		t.Fatalf("expected p2 account, got id=%q header=%q", accountID, rec.Header().Get("X-MoonAGY-Account"))
+	if accountID != "chatgpt-codex-p2" || rec.Header().Get("X-AgyModel-Account") != "chatgpt-codex-p2" {
+		t.Fatalf("expected p2 account, got id=%q header=%q", accountID, rec.Header().Get("X-AgyModel-Account"))
 	}
 	if !strings.Contains(rec.Body.String(), "pong-from-p2") {
 		t.Fatalf("missing p2 text: %s", rec.Body.String())

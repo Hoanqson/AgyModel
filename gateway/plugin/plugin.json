@@ -1,6 +1,8 @@
 {
-  "name": "moonagy",
+  "name": "agymodel",
+  "displayName": "AgyModel",
   "version": "1.3.0",
-  "description": "Self-contained MoonAGY Studio sidecar inside Antigravity (Anthropic Messages, OpenAI Chat Completions & Responses API, local runtimes, ChatGPT Subscription OAuth, Orchestrator & Executor routing, guardrails, and live telemetry) plus read-only MCP tools.",
+  "description": "Sidecar AgyModel Studio tích hợp sẵn trong Antigravity (Anthropic Messages, OpenAI Chat Completions & Responses API, runtime cục bộ, ChatGPT Subscription OAuth, định tuyến Orchestrator & Executor, giới hạn an toàn và telemetry trực tiếp) cùng các công cụ MCP chỉ đọc.",
+  "logo": "assets/logo.svg",
   "mcpConfig": "./mcp_config.json"
 }

@@ -4,8 +4,8 @@ import (
 	"testing"
 	"time"
 
-	"moonagy/internal/config"
-	"moonagy/internal/protocol"
+	"agymodel/internal/config"
+	"agymodel/internal/protocol"
 )
 
 func testConfig() config.Config {
@@ -157,7 +157,7 @@ func TestResolveOrchestratorPlaceholder(t *testing.T) {
 		t.Fatalf("expected orchestrator-placeholder route, got %q (%s)", plan.Primary.Reason, plan.Primary.Ref)
 	}
 	if plan.Primary.Ref != "minimax/MiniMax-M3.1-Flash" {
-		t.Fatalf("expected first orchestrator-role MoonAGY model, got %s", plan.Primary.Ref)
+		t.Fatalf("expected first orchestrator-role AgyModel model, got %s", plan.Primary.Ref)
 	}
 
 	// Disabled: the placeholder name must not take the placeholder route.

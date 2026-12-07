@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"moonagy/internal/config"
+	"agymodel/internal/config"
 )
 
 func TestGeminiToResponsesAndSubscriptionMode(t *testing.T) {
@@ -48,7 +48,7 @@ func TestGeminiToResponsesAndSubscriptionMode(t *testing.T) {
 			},
 			Stream:         true,
 			PromptCache:    true,
-			PromptCacheKey: "moonagy-cache-1",
+			PromptCacheKey: "agymodel-cache-1",
 		},
 		OfficialOpenAI: true,
 		Subscription:   true,
@@ -64,7 +64,7 @@ func TestGeminiToResponsesAndSubscriptionMode(t *testing.T) {
 	if out.MaxOutputTokens != 0 {
 		t.Fatalf("expected omitted max_output_tokens in subscription mode, got %d", out.MaxOutputTokens)
 	}
-	if out.PromptCacheKey != "moonagy-cache-1" {
+	if out.PromptCacheKey != "agymodel-cache-1" {
 		t.Fatalf("expected prompt_cache_key preserved, got %q", out.PromptCacheKey)
 	}
 	if out.Reasoning == nil || out.Reasoning.Effort != "high" {

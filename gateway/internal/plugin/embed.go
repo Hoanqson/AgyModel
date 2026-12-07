@@ -1,6 +1,6 @@
-// Package plugin embeds the MoonAGY Studio Antigravity plugin so a standalone
+// Package plugin embeds the AgyModel Studio Antigravity plugin so a standalone
 // binary (downloaded from GitHub Releases, no repo checkout) can install the
-// plugin with `moonagy install-plugin`.
+// plugin with `agymodel install-plugin`.
 package plugin
 
 import "embed"

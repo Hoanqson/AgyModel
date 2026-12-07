@@ -14,7 +14,7 @@ import (
 	"testing"
 	"unicode/utf8"
 
-	"moonagy/internal/config"
+	"agymodel/internal/config"
 )
 
 func TestGatewayConfigHTTPErrorTruncatesOnRuneBoundary(t *testing.T) {
@@ -223,13 +223,13 @@ func configForSyncCommand(t *testing.T, endpoint string) (string, config.Config)
 
 func isolateSyncCommandEnvironment(t *testing.T, home string) {
 	t.Helper()
-	configDir := filepath.Join(home, ".config", "moonagy")
+	configDir := filepath.Join(home, ".config", "agymodel")
 	t.Setenv("HOME", home)
 	t.Setenv("USERPROFILE", home)
 	t.Setenv("APPDATA", filepath.Join(home, "AppData", "Roaming"))
 	t.Setenv("LOCALAPPDATA", filepath.Join(home, "AppData", "Local"))
 	t.Setenv("XDG_CONFIG_HOME", filepath.Join(home, ".config"))
-	t.Setenv("MOONAGY_CONFIG_DIR", configDir)
+	t.Setenv("AGYMODEL_CONFIG_DIR", configDir)
 	t.Setenv("SHELL", "/bin/sh")
 	t.Setenv("ZDOTDIR", "")
 }

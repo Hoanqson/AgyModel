@@ -9,7 +9,7 @@ import (
 	"runtime"
 	"strings"
 
-	"moonagy/internal/config"
+	"agymodel/internal/config"
 )
 
 // Antigravity IDE (the VS Code-based editor) is a separate product from the
@@ -19,14 +19,14 @@ import (
 //
 //   - "jetski.cloudCodeUrl"          → passed as --cloud_code_endpoint, so the
 //     IDE model catalog (fetchAvailableModels) flows through the local gateway
-//     and MoonAGY models appear in the IDE model picker next to native models.
+//     and AgyModel models appear in the IDE model picker next to native models.
 //   - "codeiumDev.languageServerEnv" → merged into the language server process
 //     environment; GEMINI_API_KEY + GOOGLE_GEMINI_BASE_URL make the IDE's
 //     gemini-api:// custom model client talk to the local gateway.
 //   - "codeiumDev.disableOneLS" → true. The IDE's default "One LS" mode spawns
 //     the language server from the MAIN process, which ignores
 //     languageServerEnv entirely (env = process.env + shell env only), so the
-//     Gemini client gets no API key and MoonAGY chats fail with
+//     Gemini client gets no API key and AgyModel chats fail with
 //     "api key is required for Google AI backend". Disabling One LS makes the
 //     extension host spawn the LS itself, which DOES merge languageServerEnv.
 //
@@ -37,14 +37,14 @@ const (
 	ideCloudCodeURLKey = "jetski.cloudCodeUrl"
 	ideLSEnvKey        = "codeiumDev.languageServerEnv"
 	ideDisableOneLSKey = "codeiumDev.disableOneLS"
-	ideLocalAPIKey     = "moonagy-local"
+	ideLocalAPIKey     = "agymodel-local"
 )
 
 type IDESyncStatus struct {
 	Installed      bool   `json:"installed"`      // IDE user-data dir detected on this machine
 	SettingsPath   string `json:"settingsPath"`   // resolved settings.json path ("" when unknown)
 	SettingsExists bool   `json:"settingsExists"` // settings.json file present
-	BackupExists   bool   `json:"backupExists"`   // .moonagy.bak present
+	BackupExists   bool   `json:"backupExists"`   // .agymodel.bak present
 	InSync         bool   `json:"inSync"`         // both keys point at this gateway
 	CloudCodeURL   string `json:"cloudCodeUrl"`   // desired gateway endpoint
 	Note           string `json:"note,omitempty"` // human-readable caveat (parse error, custom path, ...)
@@ -107,7 +107,7 @@ func GetIDESyncStatus(cfg config.Config) IDESyncStatus {
 	if path == "" {
 		return st
 	}
-	if _, err := os.Stat(path + ".moonagy.bak"); err == nil {
+	if _, err := os.Stat(path + ".agymodel.bak"); err == nil {
 		st.BackupExists = true
 	}
 	raw, err := os.ReadFile(path)
@@ -118,7 +118,7 @@ func GetIDESyncStatus(cfg config.Config) IDESyncStatus {
 	st.SettingsExists = true
 	doc, err := parseIDESettings(raw)
 	if err != nil {
-		st.Note = "settings.json is not plain JSON (comments/trailing commas?); moonagy will not modify it automatically"
+		st.Note = "settings.json is not plain JSON (comments/trailing commas?); agymodel will not modify it automatically"
 		return st
 	}
 	st.InSync = ideDocInSync(doc, base)
@@ -261,7 +261,7 @@ func applyIDESettings(cfg config.Config) (bool, error) {
 			return false, fmt.Errorf("%s: %w (left untouched; fix JSON or set antigravity.ideSettingsPath)", path, perr)
 		}
 		doc = parsed
-		bakPath := path + ".moonagy.bak"
+		bakPath := path + ".agymodel.bak"
 		if _, berr := os.Stat(bakPath); errors.Is(berr, os.ErrNotExist) {
 			if werr := os.WriteFile(bakPath, raw, 0o600); werr != nil {
 				return false, fmt.Errorf("write backup %s: %w", bakPath, werr)
@@ -295,7 +295,7 @@ func applyIDESettings(cfg config.Config) (bool, error) {
 	return true, nil
 }
 
-// removeIDESettings removes only the values moonagy owns. A cloudCodeUrl that
+// removeIDESettings removes only the values agymodel owns. A cloudCodeUrl that
 // points somewhere else, or user env entries with real credentials, are kept.
 func removeIDESettings(cfg config.Config) error {
 	path := ResolveIDESettingsPath(cfg)

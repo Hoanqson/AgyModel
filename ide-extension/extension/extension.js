@@ -13,7 +13,7 @@ const GATEWAY_HOST = '127.0.0.1';
 const GATEWAY_PORT = 24180;
 const GATEWAY = `http://${GATEWAY_HOST}:${GATEWAY_PORT}`;
 const LOCAL_APPDATA = process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local');
-const BIN_PATH = path.join(LOCAL_APPDATA, 'moonagy', 'bin', 'moonagy.exe');
+const BIN_PATH = path.join(LOCAL_APPDATA, 'agymodel', 'bin', 'agymodel.exe');
 const ENV_KEYS = ['CLOUD_CODE_URL', 'GOOGLE_GEMINI_BASE_URL', 'AICODE_ENDPOINT_URL'];
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -45,7 +45,7 @@ function httpJson(urlPath, method = 'GET', bodyObj = null, timeoutMs = 4000) {
         });
       },
     );
-    req.on('timeout', () => req.destroy(new Error('Request timeout')));
+    req.on('timeout', () => req.destroy(new Error('Hết thời gian chờ kết nối')));
     req.on('error', (err) => reject(err));
     if (payload !== null) req.write(payload);
     req.end();
@@ -113,7 +113,7 @@ async function fetchMaskedProviders() {
 
 async function getDoctorSummary() {
   if (!fs.existsSync(BIN_PATH)) {
-    return { binExists: false, error: `Binary not found: ${BIN_PATH}` };
+    return { binExists: false, error: `Không tìm thấy tệp thực thi: ${BIN_PATH}` };
   }
   const res = await runExec(BIN_PATH, ['doctor', '--json'], 12000);
   const raw = res.stdout || res.stderr;
@@ -139,7 +139,7 @@ async function getDoctorSummary() {
   } catch {
     return {
       binExists: true,
-      error: res.error || res.stderr || 'Failed to parse moonagy doctor --json output',
+      error: res.error || res.stderr || 'Không thể đọc kết quả từ lệnh agymodel doctor --json',
     };
   }
 }
@@ -171,7 +171,7 @@ async function setWindowsEnv(enabled) {
         [Environment]::SetEnvironmentVariable($k, '${GATEWAY}', 'User')
       }
       if ([string]::IsNullOrWhiteSpace([Environment]::GetEnvironmentVariable('GEMINI_API_KEY', 'User'))) {
-        [Environment]::SetEnvironmentVariable('GEMINI_API_KEY', 'moonagy-local', 'User')
+        [Environment]::SetEnvironmentVariable('GEMINI_API_KEY', 'agymodel-local', 'User')
       }
       Write-Output 'OK'
     `
@@ -179,18 +179,18 @@ async function setWindowsEnv(enabled) {
       foreach ($k in @('CLOUD_CODE_URL','GOOGLE_GEMINI_BASE_URL','AICODE_ENDPOINT_URL')) {
         [Environment]::SetEnvironmentVariable($k, $null, 'User')
       }
-      if ([Environment]::GetEnvironmentVariable('GEMINI_API_KEY', 'User') -eq 'moonagy-local') {
+      if ([Environment]::GetEnvironmentVariable('GEMINI_API_KEY', 'User') -eq 'agymodel-local') {
         [Environment]::SetEnvironmentVariable('GEMINI_API_KEY', $null, 'User')
       }
       Write-Output 'OK'
     `;
   const res = await runExec('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', script], 8000);
-  if (!res.ok) throw new Error(res.stderr || res.error || 'Failed to update environment variables');
+  if (!res.ok) throw new Error(res.stderr || res.error || 'Không thể cập nhật biến môi trường');
   return getWindowsEnv();
 }
 
 async function startGateway() {
-  if (!fs.existsSync(BIN_PATH)) throw new Error(`Binary not found: ${BIN_PATH}`);
+  if (!fs.existsSync(BIN_PATH)) throw new Error(`Không tìm thấy tệp thực thi: ${BIN_PATH}`);
   const cur = await fetchOverview(1200);
   if (cur.online) return { ok: true, alreadyRunning: true };
   const child = spawn(BIN_PATH, ['serve'], {
@@ -204,11 +204,11 @@ async function startGateway() {
     const probe = await fetchOverview(1000);
     if (probe.online) return { ok: true, started: true };
   }
-  throw new Error('Started moonagy serve, but gateway did not respond within 5s');
+  throw new Error('Đã chạy agymodel serve nhưng Gateway không phản hồi sau 5 giây');
 }
 
 async function stopGateway() {
-  await runExec('taskkill.exe', ['/IM', 'moonagy.exe', '/F'], 8000);
+  await runExec('taskkill.exe', ['/IM', 'agymodel.exe', '/F'], 8000);
   await sleep(300);
   const probe = await fetchOverview(1000);
   return { ok: !probe.online };
@@ -222,13 +222,13 @@ async function restartGateway() {
 
 async function toggleModel(providerId, modelId, enabled) {
   const cfgRes = await httpJson('/api/v1/config', 'GET', null, 3000);
-  if (!cfgRes.ok || !cfgRes.data) throw new Error('Gateway is offline or config is unavailable');
+  if (!cfgRes.ok || !cfgRes.data) throw new Error('Gateway đang ngoại tuyến hoặc không đọc được cấu hình');
   const cfg = cfgRes.data.config || cfgRes.data;
   const providers = Array.isArray(cfg.providers) ? cfg.providers : [];
   const prov = providers.find((p) => (p.id || p.name) === providerId);
-  if (!prov || !Array.isArray(prov.models)) throw new Error(`Provider not found: ${providerId}`);
+  if (!prov || !Array.isArray(prov.models)) throw new Error(`Không tìm thấy nhà cung cấp: ${providerId}`);
   const mod = prov.models.find((m) => m.id === modelId);
-  if (!mod) throw new Error(`Model not found: ${modelId}`);
+  if (!mod) throw new Error(`Không tìm thấy mô hình: ${modelId}`);
   mod.enabled = Boolean(enabled);
   const putRes = await httpJson('/api/v1/config?sync=1', 'PUT', cfg, 8000);
   if (!putRes.ok) throw new Error((putRes.data && putRes.data.error) || `HTTP ${putRes.status}`);
@@ -237,11 +237,11 @@ async function toggleModel(providerId, modelId, enabled) {
 
 async function deleteModel(providerId, modelId) {
   const cfgRes = await httpJson('/api/v1/config', 'GET', null, 3000);
-  if (!cfgRes.ok || !cfgRes.data) throw new Error('Gateway is offline or config is unavailable');
+  if (!cfgRes.ok || !cfgRes.data) throw new Error('Gateway đang ngoại tuyến hoặc không đọc được cấu hình');
   const cfg = cfgRes.data.config || cfgRes.data;
   const providers = Array.isArray(cfg.providers) ? cfg.providers : [];
   const prov = providers.find((p) => (p.id || p.name) === providerId);
-  if (!prov || !Array.isArray(prov.models)) throw new Error(`Provider not found: ${providerId}`);
+  if (!prov || !Array.isArray(prov.models)) throw new Error(`Không tìm thấy nhà cung cấp: ${providerId}`);
   prov.models = prov.models.filter((m) => m.id !== modelId);
   if (prov.models.length === 0) {
     cfg.providers = providers.filter((p) => (p.id || p.name) !== providerId);
@@ -275,9 +275,9 @@ function watchChatgptLoginAndSync(prevSnap, provider) {
         if (r.ok) {
           try {
             await restartGateway();
-            await provider.pushState('ChatGPT models fetched, synced, and Gateway restarted!');
+            await provider.pushState('Đã lấy, đồng bộ mô hình ChatGPT và khởi động lại Gateway.');
           } catch (err) {
-            await provider.pushState(`ChatGPT models synced. Please click Restart (${err.message}).`, true);
+            await provider.pushState(`Đã đồng bộ mô hình ChatGPT. Vui lòng bấm Khởi động lại (${err.message}).`, true);
           }
         }
         return;
@@ -298,23 +298,23 @@ async function startChatgptLogin(provider) {
     const res = await httpJson('/api/v1/chatgpt/signin', 'POST', {}, 15000);
     status = res.data?.status;
     if (!res.ok && !(res.status === 409 && pending(status))) {
-      throw new Error(res.data?.error || `Could not start ChatGPT sign-in (HTTP ${res.status})`);
+      throw new Error(res.data?.error || `Không thể bắt đầu đăng nhập ChatGPT (HTTP ${res.status})`);
     }
   }
   for (let i = 0; i < 20 && pending(status) && !status.loginUrl; i += 1) {
     await sleep(250);
     status = await signinStatus();
   }
-  if (status?.status === 'success') return 'ChatGPT sign-in is already complete.';
+  if (status?.status === 'success') return 'Tài khoản ChatGPT đã đăng nhập xong.';
   if (status?.status !== 'pending' || !status.loginUrl) {
-    throw new Error(status?.error || 'ChatGPT sign-in is not ready. Try again in a moment.');
+    throw new Error(status?.error || 'Phiên đăng nhập ChatGPT chưa sẵn sàng. Hãy thử lại sau giây lát.');
   }
   if (!await vscode.env.openExternal(vscode.Uri.parse(status.loginUrl))) {
-    throw new Error('Could not open the ChatGPT sign-in page. Click + to retry.');
+    throw new Error('Không thể mở trang đăng nhập ChatGPT. Bấm nút + để thử lại.');
   }
   provider.stopChatgptWatch?.();
   provider.stopChatgptWatch = watchChatgptLoginAndSync(prevSnap, provider);
-  return 'Browser opened for ChatGPT sign-in. Models will auto-sync once complete.';
+  return 'Đã mở trình duyệt để đăng nhập ChatGPT. Mô hình sẽ tự đồng bộ sau khi hoàn tất.';
 }
 
 function isProcessEnvReady() {
@@ -341,7 +341,7 @@ function accountsByPriority(accounts) {
 }
 
 async function getState(context) {
-  const autoEnabled = context ? context.globalState.get('moonagy.autoEnabled', true) : true;
+  const autoEnabled = context ? context.globalState.get('agymodel.autoEnabled', true) : true;
   const [overview, doctor, env, providers, chatgpt] = await Promise.all([
     fetchOverview(2500),
     getDoctorSummary(),
@@ -365,7 +365,7 @@ let ensurePromise = null;
 async function ensureReady(context, force = false) {
   if (ensurePromise) return ensurePromise;
   ensurePromise = (async () => {
-    const autoEnabled = context ? context.globalState.get('moonagy.autoEnabled', true) : true;
+    const autoEnabled = context ? context.globalState.get('agymodel.autoEnabled', true) : true;
     if (!force && !autoEnabled) return;
 
     const env = await getWindowsEnv();
@@ -415,7 +415,7 @@ async function ensureReady(context, force = false) {
   return ensurePromise;
 }
 
-class MoonAgyViewProvider {
+class AgyModelViewProvider {
   constructor(statusBarItem, context) {
     this.view = null;
     this.statusBarItem = statusBarItem;
@@ -428,8 +428,8 @@ class MoonAgyViewProvider {
     if (!this.statusBarItem) return;
     const online = Boolean(state && state.overview && state.overview.online);
     const liveCount = state && state.overview && Array.isArray(state.overview.liveModels) ? state.overview.liveModels.length : 0;
-    this.statusBarItem.text = online ? `$(server) MoonAGY: ON (${liveCount})` : '$(circle-slash) MoonAGY: OFF';
-    this.statusBarItem.tooltip = 'Click to open MoonAGY';
+    this.statusBarItem.text = online ? `$(server) AgyModel: BẬT (${liveCount})` : '$(circle-slash) AgyModel: TẮT';
+    this.statusBarItem.tooltip = 'Bấm để mở bảng điều khiển AgyModel';
   }
 
   async pushState(toast = null, isErr = false, isAuto = false) {
@@ -483,64 +483,64 @@ class MoonAgyViewProvider {
           case 'toggleMaster': {
             const enabled = Boolean(msg.enabled);
             if (this.context) {
-              await this.context.globalState.update('moonagy.autoEnabled', enabled);
+              await this.context.globalState.update('agymodel.autoEnabled', enabled);
             }
             if (enabled) {
               await ensureReady(this.context, true);
-              await this.pushState('MoonAGY enabled! Gateway & routing are active.');
+              await this.pushState('Đã bật AgyModel! Gateway và định tuyến đang hoạt động.');
             } else {
               await stopGateway();
               await setWindowsEnv(false);
-              await this.pushState('MoonAGY disabled. Default routing restored.');
+              await this.pushState('Đã tắt AgyModel và khôi phục định tuyến mặc định.');
             }
             break;
           }
           case 'gatewayRestart':
             await ensureReady(this.context, true);
             await restartGateway();
-            await this.pushState('MoonAGY Gateway restarted!');
+            await this.pushState('Đã khởi động lại AgyModel Gateway.');
             break;
           case 'toggleModel':
             await toggleModel(msg.providerId, msg.modelId, msg.enabled);
-            await this.pushState(`${msg.enabled ? 'Enabled' : 'Disabled'} model ${msg.modelId}.`);
+            await this.pushState(`Đã ${msg.enabled ? 'bật' : 'tắt'} mô hình ${msg.modelId}.`);
             break;
           case 'deleteModel':
             await deleteModel(msg.providerId, msg.modelId);
-            await this.pushState(`Deleted model ${msg.modelId}.`);
+            await this.pushState(`Đã xoá mô hình ${msg.modelId}.`);
             break;
           case 'chatgptToggle':
           case 'chatgptActivate':
           case 'chatgptRemove': {
             const accountId = typeof msg.accountId === 'string' ? msg.accountId.trim() : '';
-            if (!accountId) throw new Error('Missing ChatGPT account ID');
+            if (!accountId) throw new Error('Thiếu ID tài khoản ChatGPT');
             const action = { chatgptToggle: 'toggle', chatgptActivate: 'activate', chatgptRemove: 'remove' }[msg.type];
             if (action === 'remove') {
-              const confirm = await vscode.window.showWarningMessage('Remove this ChatGPT account from MoonAGY?', { modal: true }, 'Remove');
-              if (confirm !== 'Remove') { await this.pushState(); break; }
+              const confirm = await vscode.window.showWarningMessage('Gỡ tài khoản ChatGPT này khỏi AgyModel?', { modal: true }, 'Gỡ');
+              if (confirm !== 'Gỡ') { await this.pushState(); break; }
             }
             await chatgptRequest(action, action === 'toggle' ? { accountId, enabled: msg.enabled === true } : { accountId });
-            await this.pushState('ChatGPT account updated.');
+            await this.pushState('Đã cập nhật tài khoản ChatGPT.');
             break;
           }
           case 'chatgptMove': {
-            if (msg.direction !== 'up' && msg.direction !== 'down') throw new Error('Invalid move direction');
+            if (msg.direction !== 'up' && msg.direction !== 'down') throw new Error('Hướng di chuyển không hợp lệ');
             const current = await chatgptRequest('accounts');
             const order = accountsByPriority(current.accounts).map((a) => a.id);
             const from = order.indexOf(msg.accountId);
             const to = from + (msg.direction === 'up' ? -1 : 1);
-            if (from < 0) throw new Error('ChatGPT account not found');
+            if (from < 0) throw new Error('Không tìm thấy tài khoản ChatGPT');
             if (to >= 0 && to < order.length) {
               [order[from], order[to]] = [order[to], order[from]];
               await chatgptRequest('reorder', { order });
             }
-            await this.pushState('Account priority saved.');
+            await this.pushState('Đã lưu thứ tự ưu tiên tài khoản.');
             break;
           }
           case 'chatgptPool': {
-            if (!['fill-first', 'round-robin'].includes(msg.strategy)) throw new Error('Invalid pool strategy');
+            if (!['fill-first', 'round-robin'].includes(msg.strategy)) throw new Error('Chiến lược pool không hợp lệ');
             const current = await chatgptRequest('accounts');
             await chatgptRequest('pool', { strategy: msg.strategy, stickyLimit: current.pool?.stickyLimit || 3 });
-            await this.pushState('ChatGPT pool strategy updated.');
+            await this.pushState('Đã cập nhật chiến lược xoay vòng ChatGPT.');
             break;
           }
           case 'chatgptLogin': {
@@ -550,32 +550,32 @@ class MoonAgyViewProvider {
           }
           case 'detectLocal': {
             const r = await runExec(BIN_PATH, ['detect-local', '--add', '--sync', '--json'], 20000);
-            if (!r.ok) throw new Error(r.stderr || r.error || 'Failed to detect local LLMs');
+            if (!r.ok) throw new Error(r.stderr || r.error || 'Không thể quét Local LLM');
             await restartGateway();
-            await this.pushState('Detected Local LLMs & restarted Gateway!');
+            await this.pushState('Đã quét Local LLM và khởi động lại Gateway.');
             break;
           }
           case 'addProvider': {
             const preset = String(msg.preset || '').trim();
             const model = String(msg.model || '').trim();
             const apiKey = String(msg.apiKey || '').trim();
-            if (!preset || !model || !apiKey) throw new Error('Please fill in Preset, Model ID, and API Key');
+            if (!preset || !model || !apiKey) throw new Error('Vui lòng nhập đầy đủ Preset, Model ID và API Key');
             const r = await runExec(
               BIN_PATH,
-              ['add-provider', '--preset', preset, '--api-key-env', 'MOONAGY_TMP_KEY', '--model', model, '--sync', '--json'],
+              ['add-provider', '--preset', preset, '--api-key-env', 'AGYMODEL_TMP_KEY', '--model', model, '--sync', '--json'],
               20000,
-              { MOONAGY_TMP_KEY: apiKey },
+              { AGYMODEL_TMP_KEY: apiKey },
             );
-            if (!r.ok) throw new Error(r.stderr || r.error || 'Failed to add provider');
+            if (!r.ok) throw new Error(r.stderr || r.error || 'Không thể thêm nhà cung cấp');
             await restartGateway();
-            await this.pushState(`Added ${preset}/${model} and restarted Gateway!`);
+            await this.pushState(`Đã thêm ${preset}/${model} và khởi động lại Gateway.`);
             break;
           }
           default:
             break;
         }
       } catch (err) {
-        await this.pushState(`Error: ${err && err.message ? err.message : String(err)}`, true);
+        await this.pushState(`Lỗi: ${err && err.message ? err.message : String(err)}`, true);
       } finally {
         this.isBusy = false;
       }
@@ -588,7 +588,7 @@ class MoonAgyViewProvider {
 function getHtml() {
   const nonce = crypto.randomBytes(16).toString('hex');
   return `<!DOCTYPE html>
-<html lang="en">
+<html lang="vi">
 <head>
 <meta charset="utf-8" />
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-${nonce}';" />
@@ -715,15 +715,15 @@ function getHtml() {
     <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
       <span id="gwBadge" class="badge">...</span>
     </div>
-    <label class="switch" title="Turn MoonAGY ON/OFF (auto-manages Gateway, Windows Env & Sync)">
+    <label class="switch" title="Bật/Tắt AgyModel (tự quản lý Gateway, biến môi trường Windows và đồng bộ)">
       <input id="masterSwitch" type="checkbox" checked />
       <span class="slider"></span>
     </label>
   </div>
 
   <div class="tabs">
-    <button class="tab active" data-tab="overview">Overview</button>
-    <button class="tab" data-tab="models">Models</button>
+    <button class="tab active" data-tab="overview">Tổng quan</button>
+    <button class="tab" data-tab="models">Mô hình</button>
   </div>
 
   <div id="alerts"></div>
@@ -731,14 +731,14 @@ function getHtml() {
 
   <div id="tab-overview" class="wrap">
     <div class="card">
-      <div class="title"><span>Auto Status</span><span id="verText" class="mono muted"></span></div>
-      <div id="summaryText" class="muted">Loading...</div>
+      <div class="title"><span>Trạng thái tự động</span><span id="verText" class="mono muted"></span></div>
+      <div id="summaryText" class="muted">Đang tải…</div>
       <div class="title" style="font-weight:400">
-        <span class="muted">Windows Routing &amp; API Key</span>
+        <span class="muted">Định tuyến Windows &amp; API Key</span>
         <span id="envBadge" class="badge">...</span>
       </div>
       <div class="btns">
-        <button id="btnRestart" class="btn">Restart Gateway</button>
+        <button id="btnRestart" class="btn">Khởi động lại Gateway</button>
       </div>
     </div>
 
@@ -746,27 +746,27 @@ function getHtml() {
       <div class="title">
         <span>ChatGPT Subscription</span>
         <div class="item-actions">
-          <button type="button" id="poolSettings" class="icon-btn account-move hidden" aria-label="Account selection">
+          <button type="button" id="poolSettings" class="icon-btn account-move hidden" aria-label="Chiến lược chọn tài khoản">
             <svg id="fillFirstIcon" aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M3 4h10M3 8h7M3 12h4"/></svg>
             <svg id="roundRobinIcon" class="hidden" aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5h11m-3-3 3 3-3 3M14 11H3m3-3-3 3 3 3"/></svg>
           </button>
-        <button type="button" id="btnChatgptLogin" class="icon-btn account-activate" title="Sign in with ChatGPT" aria-label="Sign in with ChatGPT">
+        <button type="button" id="btnChatgptLogin" class="icon-btn account-activate" title="Đăng nhập ChatGPT" aria-label="Đăng nhập ChatGPT">
           <svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M8 3v10M3 8h10"/></svg>
         </button>
         </div>
       </div>
-      <div id="accountsList" class="list muted">Loading accounts...</div>
+      <div id="accountsList" class="list muted">Đang tải tài khoản…</div>
     </div>
 
     <div class="card">
       <div class="title"><span>Local LLM (Ollama / LM Studio)</span></div>
       <div class="btns">
-        <button id="btnDetectLocal" class="btn">Detect Local LLM</button>
+        <button id="btnDetectLocal" class="btn">Quét Local LLM</button>
       </div>
     </div>
 
     <div class="card">
-      <div class="title"><span>Add API Provider</span></div>
+      <div class="title"><span>Thêm nhà cung cấp API</span></div>
       <div class="field">
         <label class="muted">Preset</label>
         <select id="presetInput">
@@ -785,21 +785,21 @@ function getHtml() {
       </div>
       <div class="field">
         <label class="muted">Model ID</label>
-        <input id="modelInput" type="text" placeholder="e.g. anthropic/claude-sonnet-4.5" />
+        <input id="modelInput" type="text" placeholder="vd: anthropic/claude-sonnet-4.5" />
       </div>
       <div class="field">
         <label class="muted">API Key</label>
         <input id="apiKeyInput" type="password" placeholder="sk-..." />
       </div>
       <div class="btns">
-        <button id="btnAddProvider" class="btn primary">Add &amp; Sync</button>
+        <button id="btnAddProvider" class="btn primary">Thêm &amp; Đồng bộ</button>
       </div>
     </div>
   </div>
 
   <div id="tab-models" class="wrap hidden">
     <div class="card">
-      <div class="title"><span>Models</span><span id="modelsCount" class="muted"></span></div>
+      <div class="title"><span>Mô hình</span><span id="modelsCount" class="muted"></span></div>
       <div id="modelsList" class="list"></div>
     </div>
   </div>
@@ -829,7 +829,7 @@ function setBusy(v, msg, isErr) {
 
 function send(type, payload, loadingMsg) {
   if (busy) return;
-  setBusy(true, loadingMsg || 'Working...');
+  setBusy(true, loadingMsg || 'Đang xử lý…');
   vscode.postMessage({ type, ...(payload || {}) });
 }
 
@@ -845,16 +845,16 @@ document.querySelectorAll('.tab').forEach((btn) => {
 
 document.getElementById('masterSwitch').addEventListener('change', (e) => {
   const enabled = Boolean(e.target.checked);
-  send('toggleMaster', { enabled }, enabled ? 'Enabling MoonAGY...' : 'Disabling MoonAGY...');
+  send('toggleMaster', { enabled }, enabled ? 'Đang bật AgyModel…' : 'Đang tắt AgyModel…');
 });
-document.getElementById('btnRestart').addEventListener('click', () => send('gatewayRestart', {}, 'Restarting Gateway...'));
-document.getElementById('btnChatgptLogin').addEventListener('click', () => send('chatgptLogin', {}, 'Opening ChatGPT sign-in...'));
-document.getElementById('btnDetectLocal').addEventListener('click', () => send('detectLocal', {}, 'Scanning Local LLMs...'));
+document.getElementById('btnRestart').addEventListener('click', () => send('gatewayRestart', {}, 'Đang khởi động lại Gateway…'));
+document.getElementById('btnChatgptLogin').addEventListener('click', () => send('chatgptLogin', {}, 'Đang mở trang đăng nhập ChatGPT…'));
+document.getElementById('btnDetectLocal').addEventListener('click', () => send('detectLocal', {}, 'Đang quét Local LLM…'));
 document.getElementById('btnAddProvider').addEventListener('click', () => {
   const preset = document.getElementById('presetInput').value;
   const model = document.getElementById('modelInput').value;
   const apiKey = document.getElementById('apiKeyInput').value;
-  send('addProvider', { preset, model, apiKey }, 'Adding provider...');
+  send('addProvider', { preset, model, apiKey }, 'Đang thêm nhà cung cấp…');
   document.getElementById('apiKeyInput').value = '';
 });
 
@@ -869,11 +869,11 @@ function render(state) {
 
   const gw = document.getElementById('gwBadge');
   gw.className = 'badge ' + (ov.online ? 'ok' : 'err');
-  gw.textContent = ov.online ? 'ONLINE' : 'OFFLINE';
+  gw.textContent = ov.online ? 'TRỰC TUYẾN' : 'NGOẠI TUYẾN';
 
   const eb = document.getElementById('envBadge');
   eb.className = 'badge ' + (env.envEnabled ? 'ok' : 'warn');
-  eb.textContent = env.envEnabled ? 'ENABLED' : 'DISABLED';
+  eb.textContent = env.envEnabled ? 'ĐANG BẬT' : 'ĐANG TẮT';
 
   document.getElementById('verText').textContent = doc.version ? ('v' + doc.version) : '';
 
@@ -881,21 +881,21 @@ function render(state) {
   const syncedKeys = Array.isArray(doc.syncedKeys) ? doc.syncedKeys : [];
   const alerts = [];
   if (!autoEnabled) {
-    alerts.push('<div class="banner">MoonAGY is OFF. Turn on the switch above to auto-start Gateway and routing.</div>');
+    alerts.push('<div class="banner">AgyModel đang TẮT. Bật công tắc phía trên để tự động chạy Gateway và định tuyến.</div>');
   } else {
     if (env.envEnabled && !state.processEnvReady) {
-      alerts.push('<div class="banner">Windows routing &amp; <span class="mono">GEMINI_API_KEY</span> are set. Close and reopen Antigravity once to apply.</div>');
+      alerts.push('<div class="banner">Đã thiết lập định tuyến Windows &amp; <span class="mono">GEMINI_API_KEY</span>. Đóng rồi mở lại Antigravity một lần để áp dụng.</div>');
     }
     if (!ov.online) {
-      alerts.push('<div class="banner err">Gateway is offline. Starting automatically...</div>');
+      alerts.push('<div class="banner err">Gateway đang ngoại tuyến. Đang tự động khởi động…</div>');
     }
   }
   document.getElementById('alerts').innerHTML = alerts.join('');
 
   document.getElementById('summaryText').textContent =
-    'Live RAM: ' + liveModels.length + ' | Synced: ' + syncedKeys.length + ' | IDE sync: ' + (doc.ideInSync ? 'OK' : 'Pending');
+    'Đang nạp RAM: ' + liveModels.length + ' | Đã đồng bộ: ' + syncedKeys.length + ' | Đồng bộ IDE: ' + (doc.ideInSync ? 'OK' : 'Đang chờ');
 
-  document.getElementById('modelsCount').textContent = liveModels.length + ' live / ' + syncedKeys.length + ' synced';
+  document.getElementById('modelsCount').textContent = liveModels.length + ' đang chạy / ' + syncedKeys.length + ' đã đồng bộ';
   const listEl = document.getElementById('modelsList');
   const rows = [];
   providers.forEach((p) => {
@@ -903,10 +903,10 @@ function render(state) {
       rows.push(
         '<div class="item"><div><div class="mono">' + esc(m.label || m.id) + '</div><div class="muted">' + esc(p.name || p.id) + '</div></div>' +
         '<div class="item-actions">' +
-        '<label class="switch" title="' + (m.enabled ? 'Enabled — click to disable' : 'Disabled — click to enable') + '">' +
+        '<label class="switch" title="' + (m.enabled ? 'Đang bật — bấm để tắt' : 'Đang tắt — bấm để bật') + '">' +
         '<input type="checkbox" data-provider="' + esc(p.id) + '" data-model="' + esc(m.id) + '" ' + (m.enabled ? 'checked' : '') + ' />' +
         '<span class="slider"></span></label>' +
-        '<button class="icon-btn" title="Delete model" data-del-provider="' + esc(p.id) + '" data-del-model="' + esc(m.id) + '">' +
+        '<button class="icon-btn" title="Xoá mô hình" data-del-provider="' + esc(p.id) + '" data-del-model="' + esc(m.id) + '">' +
         '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
         '<polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>' +
         '<path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg></button>' +
@@ -918,18 +918,18 @@ function render(state) {
     listEl.innerHTML = rows.join('');
     listEl.querySelectorAll('input[type="checkbox"]').forEach((cb) => {
       cb.addEventListener('change', () => {
-        send('toggleModel', { providerId: cb.dataset.provider, modelId: cb.dataset.model, enabled: cb.checked }, 'Updating model...');
+        send('toggleModel', { providerId: cb.dataset.provider, modelId: cb.dataset.model, enabled: cb.checked }, 'Đang cập nhật mô hình…');
       });
     });
     listEl.querySelectorAll('button[data-del-model]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        send('deleteModel', { providerId: btn.dataset.delProvider, modelId: btn.dataset.delModel }, 'Deleting model...');
+        send('deleteModel', { providerId: btn.dataset.delProvider, modelId: btn.dataset.delModel }, 'Đang xoá mô hình…');
       });
     });
   } else if (syncedKeys.length) {
-    listEl.innerHTML = '<div>' + syncedKeys.map((k) => '<span class="chip mono">' + esc(k) + '</span>').join('') + '</div><div class="muted">Start or Restart Gateway to toggle individual models.</div>';
+    listEl.innerHTML = '<div>' + syncedKeys.map((k) => '<span class="chip mono">' + esc(k) + '</span>').join('') + '</div><div class="muted">Khởi động hoặc khởi động lại Gateway để bật/tắt từng mô hình.</div>';
   } else {
-    listEl.innerHTML = '<div class="muted">No models yet. Open the Overview tab to add one.</div>';
+    listEl.innerHTML = '<div class="muted">Chưa có mô hình nào. Mở tab Tổng quan để thêm mới.</div>';
   }
 
   const chatgpt = state.chatgpt;
@@ -939,12 +939,12 @@ function render(state) {
     const id = esc(a.id);
     const move = (direction, label, icon, locked) => '<button type="button" class="icon-btn account-move" title="' + label + '" aria-label="' + label + '" data-action="chatgptMove" data-account="' + id + '" data-direction="' + direction + '" data-locked="' + locked + '" ' + (locked ? 'disabled' : '') + '>' + icon + '</button>';
     const chevron = (d) => '<svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="' + d + '"/></svg>';
-    const arrows = accs.length > 1 ? move('up', 'Move up', chevron('M3 7.5 6 4.5 9 7.5'), index === 0) + move('down', 'Move down', chevron('M3 4.5 6 7.5 9 4.5'), index === accs.length - 1) : '';
-    return '<div class="item account-row"><div class="account-name"><b>' + esc(a.email || a.id) + '</b><div class="muted">' + esc(a.planType || a.status) + (a.active && !a.disabled ? ' · Active' : '') + '</div></div>' +
-      '<div class="item-actions">' + arrows + '<label class="switch"><input type="checkbox" aria-label="Enable ' + esc(a.email || a.id) + '" data-toggle="' + id + '" ' + (!a.disabled ? 'checked' : '') + '><span class="slider"></span></label>' +
-      '<button type="button" class="icon-btn account-activate ' + (a.active && !a.disabled ? 'account-active' : '') + '" title="' + (a.disabled ? 'Enable account first' : a.active ? 'Active account' : 'Make active') + '" aria-label="Make active" aria-pressed="' + Boolean(a.active && !a.disabled) + '" data-action="chatgptActivate" data-account="' + id + '" data-locked="' + Boolean(a.active || a.disabled) + '" ' + (a.active || a.disabled ? 'disabled' : '') + '><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="' + (a.active && !a.disabled ? 'currentColor' : 'none') + '" stroke="currentColor" stroke-width="2"><path d="m12 2 3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z"/></svg></button>' +
-      '<button type="button" class="icon-btn" title="Remove account" aria-label="Remove account" data-action="chatgptRemove" data-account="' + id + '"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m5 4v6m4-6v6"/></svg></button></div></div>';
-  }).join('') : chatgpt ? 'No ChatGPT accounts connected.' : 'ChatGPT accounts are unavailable. Check the Gateway.';
+    const arrows = accs.length > 1 ? move('up', 'Đẩy lên', chevron('M3 7.5 6 4.5 9 7.5'), index === 0) + move('down', 'Đẩy xuống', chevron('M3 4.5 6 7.5 9 4.5'), index === accs.length - 1) : '';
+    return '<div class="item account-row"><div class="account-name"><b>' + esc(a.email || a.id) + '</b><div class="muted">' + esc(a.planType || a.status) + (a.active && !a.disabled ? ' · Đang dùng' : '') + '</div></div>' +
+      '<div class="item-actions">' + arrows + '<label class="switch"><input type="checkbox" aria-label="Bật ' + esc(a.email || a.id) + '" data-toggle="' + id + '" ' + (!a.disabled ? 'checked' : '') + '><span class="slider"></span></label>' +
+      '<button type="button" class="icon-btn account-activate ' + (a.active && !a.disabled ? 'account-active' : '') + '" title="' + (a.disabled ? 'Hãy bật tài khoản trước' : a.active ? 'Tài khoản đang dùng' : 'Đặt làm tài khoản chính') + '" aria-label="Đặt làm tài khoản chính" aria-pressed="' + Boolean(a.active && !a.disabled) + '" data-action="chatgptActivate" data-account="' + id + '" data-locked="' + Boolean(a.active || a.disabled) + '" ' + (a.active || a.disabled ? 'disabled' : '') + '><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="' + (a.active && !a.disabled ? 'currentColor' : 'none') + '" stroke="currentColor" stroke-width="2"><path d="m12 2 3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z"/></svg></button>' +
+      '<button type="button" class="icon-btn" title="Gỡ tài khoản" aria-label="Gỡ tài khoản" data-action="chatgptRemove" data-account="' + id + '"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m5 4v6m4-6v6"/></svg></button></div></div>';
+  }).join('') : chatgpt ? 'Chưa kết nối tài khoản ChatGPT nào.' : 'Không tải được tài khoản ChatGPT. Hãy kiểm tra Gateway.';
   if (markup !== accountMarkup) {
     list.innerHTML = markup;
     accountMarkup = markup;
@@ -959,7 +959,7 @@ function render(state) {
   const roundRobin = chatgpt?.pool?.strategy === 'round-robin';
   poolButton.classList.toggle('hidden', accs.length < 2);
   poolButton.dataset.nextStrategy = roundRobin ? 'fill-first' : 'round-robin';
-  poolButton.title = roundRobin ? 'Round robin · Switch to Fill first' : 'Fill first · Switch to Round robin';
+  poolButton.title = roundRobin ? 'Round-Robin · Chuyển sang Fill-First' : 'Fill-First · Chuyển sang Round-Robin';
   poolButton.setAttribute('aria-label', poolButton.title);
   document.getElementById('fillFirstIcon').classList.toggle('hidden', roundRobin);
   document.getElementById('roundRobinIcon').classList.toggle('hidden', !roundRobin);
@@ -979,7 +979,7 @@ window.addEventListener('message', (ev) => {
 document.getElementById('poolSettings').addEventListener('click', (e) => {
   send('chatgptPool', { strategy: e.currentTarget.dataset.nextStrategy });
 });
-send('loadState', {}, 'Loading...');
+send('loadState', {}, 'Đang tải…');
 </script>
 </body>
 </html>`;
@@ -987,11 +987,11 @@ send('loadState', {}, 'Loading...');
 
 function activate(context) {
   const statusBarItem = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Right, 100);
-  statusBarItem.command = 'moonagy.open';
-  statusBarItem.text = '$(server) MoonAGY';
+  statusBarItem.command = 'agymodel.open';
+  statusBarItem.text = '$(server) AgyModel';
   statusBarItem.show();
 
-  const provider = new MoonAgyViewProvider(statusBarItem, context);
+  const provider = new AgyModelViewProvider(statusBarItem, context);
 
   const statusTimer = setInterval(() => {
     getState(context).then((s) => provider.updateStatusBar(s)).catch(() => {});
@@ -1000,18 +1000,18 @@ function activate(context) {
   context.subscriptions.push(
     statusBarItem,
     { dispose: () => clearInterval(statusTimer) },
-    vscode.window.registerWebviewViewProvider('moonagyView', provider),
-    vscode.commands.registerCommand('moonagy.open', () => {
-      vscode.commands.executeCommand('moonagyView.focus');
+    vscode.window.registerWebviewViewProvider('agymodelView', provider),
+    vscode.commands.registerCommand('agymodel.open', () => {
+      vscode.commands.executeCommand('agymodelView.focus');
     }),
-    vscode.commands.registerCommand('moonagy.restartGateway', async () => {
+    vscode.commands.registerCommand('agymodel.restartGateway', async () => {
       try {
         await ensureReady(context, true);
         await restartGateway();
-        await provider.pushState('MoonAGY Gateway restarted!');
-        vscode.window.showInformationMessage('MoonAGY: Gateway restarted.');
+        await provider.pushState('Đã khởi động lại AgyModel Gateway.');
+        vscode.window.showInformationMessage('AgyModel: Đã khởi động lại Gateway.');
       } catch (err) {
-        vscode.window.showErrorMessage(`MoonAGY: ${err && err.message ? err.message : String(err)}`);
+        vscode.window.showErrorMessage(`AgyModel: ${err && err.message ? err.message : String(err)}`);
       }
     }),
   );
