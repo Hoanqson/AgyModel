@@ -30,7 +30,7 @@
 Các mô hình tuỳ chỉnh (`claude-sonnet-4-6`, `qwen3.8-flash`, `deepseek-v4.1-flash`, ...) xuất hiện trực tiếp trong bộ chọn mô hình của Antigravity ngay cạnh các mô hình gốc:
 
 <p align="center">
-  <img src="docs/images/agymodel-model-picker.png" alt="Bộ chọn mô hình Antigravity hiển thị các mô hình tuỳ chỉnh từ AgyModel" width="380" />
+  <img src="docs/images/model-picker.png" alt="Bộ chọn mô hình Antigravity hiển thị các mô hình tuỳ chỉnh từ AgyModel" width="380" />
 </p>
 
 ---
